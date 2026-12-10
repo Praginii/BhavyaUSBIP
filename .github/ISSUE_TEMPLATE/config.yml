@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: User Manual (Hindi)
+    url: https://usbip-c0060.web.app/manual.html
+    about: Step-by-step installation and troubleshooting guide
+  - name: Latest Installer Downloads
+    url: https://github.com/Praginii/BhavyaUSBIP/releases
+    about: Official Windows Setup (.exe) and SHA-256 checksums

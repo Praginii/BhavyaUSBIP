@@ -20,6 +20,11 @@ class WebUtils {
     openUrl('manual.html');
   }
 
+  /// Opens GitHub Issue chooser for reporting bugs or requesting features
+  static void openBugReport() {
+    openUrl('https://github.com/Praginii/BhavyaUSBIP/issues/new/choose');
+  }
+
   /// Fetches the latest app download URL from Firebase RTDB (converted to direct GDrive download if applicable)
   static Future<Map<String, String>> getLatestAppInfo() async {
     try {
@@ -152,6 +157,23 @@ class WebUtils {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white.withValues(alpha: 0.08),
                       foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      openBugReport();
+                    },
+                    icon: const Icon(Icons.bug_report_outlined, size: 16),
+                    label: const Text('Report Bug'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      foregroundColor: Colors.white70,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),

@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an improvement or support for a new USB device type
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Describe the feature
+      description: Clear explanation of what you would like BhavyaUSBIP to do.
+    validations:
+      required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Use case / USB Device
+      placeholder: e.g. Remote thermal printer, biometric scanner, smartcard reader
+    validations:
+      required: false

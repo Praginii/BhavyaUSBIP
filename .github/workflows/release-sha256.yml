@@ -1,0 +1,36 @@
+name: Release Checksums
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to generate .sha256 checksums for"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  checksums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate and attach SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+        run: |
+          mkdir -p dist_assets
+          gh release download "$TAG" -p "*.exe" -p "*.apk" -p "*.zip" -D dist_assets || true
+          cd dist_assets
+          shopt -s nullglob
+          for f in *; do
+            case "$f" in
+              *.sha256) continue ;;
+            esac
+            sha256sum "$f" > "${f}.sha256"
+            gh release upload "$TAG" "${f}.sha256" --clobber
+          done

@@ -1,0 +1,102 @@
+name: CI & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile Python desktop agent
+        run: python -m py_compile UsbipServerAgent/main.py UsbipServerAgent/bhavya_engine.py
+
+      - name: Verify no leaked keys or binary installers tracked
+        run: |
+          if git grep -E -n "private_key|service_account|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}" -- ':!.github/workflows/ci.yml'; then
+            echo "Potential secret detected in tracked files!"
+            exit 1
+          fi
+          if git ls-files | grep -E "firebase-adminsdk|\.(exe|msi|dll|zip|jks|keystore)$"; then
+            echo "Restricted binary or credential file tracked!"
+            exit 1
+          fi
+
+  android-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze Android server Flutter code
+        working-directory: usbip_android_server
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+
+  build-web-and-pages:
+    runs-on: ubuntu-latest
+    needs: python-and-security-check
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Analyze and build Flutter Web for GitHub Pages
+        working-directory: usbip_dashboard
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter build web --release --no-tree-shake-icons --no-wasm-dry-run --base-href "/BhavyaUSBIP/"
+
+      - name: Setup Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: usbip_dashboard/build/web
+
+  deploy-pages:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build-web-and-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

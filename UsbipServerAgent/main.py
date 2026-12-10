@@ -1494,6 +1494,8 @@ APP_NAME  = "BhavyaUSBIP"
 VERSION   = "5.6.0"
 DEVELOPER = "PRAVIN VERMA"
 WEB_URL   = "https://usbip-c0060.web.app"
+GITHUB_REPO_URL   = "https://github.com/Praginii/BhavyaUSBIP"
+GITHUB_ISSUES_URL = "https://github.com/Praginii/BhavyaUSBIP/issues/new/choose"
 REG_NAME  = "BhavyaUSBIP"
 REG_KEY   = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -3991,8 +3993,11 @@ class BhavyaApp(ctk.CTk):
         ui_label(acol,f"Version {VERSION}   •   Developed by {DEVELOPER}",12,color=MUTED,anchor="w").pack(anchor="w",pady=(2,0))
         ui_label(acol,"Share any USB device across PCs over the internet using Cloudflare Tunnel and Firebase.",
                  12,color=MUTED,anchor="w",justify="left",wraplength=420).pack(anchor="w",pady=(6,0))
-        ui_button(arow,"Open dashboard","primary",icon="globe",height=38,
-                  command=lambda: os.startfile(WEB_URL)).pack(side="right")
+        btn_box=ctk.CTkFrame(arow,fg_color="transparent"); btn_box.pack(side="right")
+        ui_button(btn_box,"Report Bug","secondary",icon="info",height=38,
+                  command=lambda: os.startfile(GITHUB_ISSUES_URL)).pack(side="left",padx=(0,8))
+        ui_button(btn_box,"Open dashboard","primary",icon="globe",height=38,
+                  command=lambda: os.startfile(WEB_URL)).pack(side="left")
 
         sysc=ui_card(scroll); sysc.pack(fill="x",pady=6)
         ui_label(sysc,"System",14,"bold",anchor="w").pack(anchor="w",padx=20,pady=(16,8))
@@ -4210,6 +4215,7 @@ def _check_for_update():
                     "version": remote,
                     "url": raw_url or WEB_URL,
                     "notes": data.get("notes", "A new version is available."),
+                    "sha256": str(data.get("sha256", "")).strip().lower(),
                 }
     except Exception as e:
         _upd_log.debug("Update check error: %s", e)
@@ -4253,7 +4259,7 @@ def _resolve_gdrive_url(url, sess):
     return url
 
 
-def _download_update_with_progress(url, dest, on_progress=None, on_done=None, on_error=None):
+def _download_update_with_progress(url, dest, on_progress=None, on_done=None, on_error=None, expected_sha256=""):
     """Download url to dest in a background thread.
     Handles Google Drive share links including large-file confirmation pages.
     on_progress(pct: int) 0-100, on_done(path), on_error(msg)
@@ -4298,6 +4304,19 @@ def _download_update_with_progress(url, dest, on_progress=None, on_done=None, on
                     f"Downloaded file is too small ({fsize // 1024} KB). "
                     "The installer may not have downloaded completely."
                 )
+            exp = (expected_sha256 or "").strip().lower()
+            if len(exp) == 64:
+                h = hashlib.sha256()
+                with open(tmp, "rb") as f:
+                    for block in iter(lambda: f.read(1048576), b""):
+                        h.update(block)
+                got = h.hexdigest().lower()
+                if got != exp:
+                    raise IOError(
+                        f"Installer SHA-256 verification failed "
+                        f"(expected {exp[:12]}..., got {got[:12]}...)."
+                    )
+                _upd_log.info("Update SHA-256 verified: %s", got[:16])
             os.replace(tmp, dest)
             _upd_log.info("Update saved: %s (%d MB)", dest, os.path.getsize(dest) // 1048576)
             if on_progress:
@@ -4439,6 +4458,7 @@ def _show_update_dialog(app, info: dict):
             on_progress=_on_progress,
             on_done=_on_done,
             on_error=_on_error,
+            expected_sha256=info.get("sha256", ""),
         )
 
     update_btn.configure(command=_start_download)

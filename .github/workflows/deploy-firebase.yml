@@ -1,0 +1,38 @@
+name: Deploy to Firebase Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build Flutter Web Dashboard
+        working-directory: usbip_dashboard
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter build web --release --no-tree-shake-icons --no-wasm-dry-run
+
+      - name: Deploy to Firebase Hosting (usbip-c0060)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_USBIP_C0060 }}
+          channelId: live
+          projectId: usbip-c0060
+          entryPoint: ./usbip_dashboard

@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a bug with BhavyaUSBIP Desktop, BhavyaWire Engine, or Web Dashboard
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste passwords, Personal Access Tokens, or private tunnel links here.
+  - type: input
+    id: version
+    attributes:
+      label: App Version
+      description: Version shown in the About tab or Web Dashboard
+      placeholder: e.g. 5.6.0
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: USB Engine
+      options:
+        - BhavyaWire Engine (Custom UsbDk Low Latency)
+        - Classic USB/IP (usbipd-win)
+        - Web Dashboard / Other
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: USB Device Name & VID:PID (if hardware related)
+      placeholder: e.g. Mantra MFS110 (2C0F:1204)
+    validations:
+      required: false
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows Version
+      options:
+        - Windows 11 (64-bit)
+        - Windows 10 (64-bit)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Steps to reproduce and what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (remove any sensitive email/IP if needed)
+      render: text
+    validations:
+      required: false
