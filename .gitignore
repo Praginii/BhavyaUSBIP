@@ -1,0 +1,70 @@
+# === Secrets, credentials & private data (NEVER commit) ===
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+*.dat
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+.env
+.env.*
+
+# === Heavy binaries, installers & external tools ===
+*.exe
+*.msi
+*.dll
+*.zip
+*.apk
+*.aab
+*.ipa
+*.so
+*.dylib
+UsbipServerAgent/prereqs/
+UsbipServerAgent/vh/
+UsbipServerAgent/Output/
+UsbipServerAgent/dist/
+UsbipServerAgent/build/
+usbip_dashboard/web/downloads/
+
+# === Python caches ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# === Flutter / Firebase / IDE build caches ===
+.dart_tool/
+.firebase/
+.idea/
+.vscode/
+*/build/
+build/
+**/build/
+*.log
+usbip_android_server/build_log.txt
+.flutter-plugins-dependencies
+
+# === One-off scratch / debug scripts in usbip_dashboard ===
+usbip_dashboard/fix.py
+usbip_dashboard/fix2.py
+usbip_dashboard/fix3.py
+usbip_dashboard/patch.py
+usbip_dashboard/test_auth.py
+usbip_dashboard/test_db.py
+usbip_dashboard/main_dart_js.txt
+
+# === Unrelated workspace projects & root scratch files (track only BhavyaUSBIP folders) ===
+/bank_application_portal/
+/colibri/
+/GOOJPRT-Printer-Driver/
+/Mantra_MFS110_Tool/
+/mydoc_scanner/
+/tarun_backup_share/
+/thermal_printer_app/
+/app.py
+/Mantra_MFS110_Fixer.spec
+/*.bat
+/*.png

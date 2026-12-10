@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "latest_update": {
+      ".read": "true",
+      ".write": "auth != null && auth.token.email == 'pravin.verma4@gmail.com'"
+    },
+    "update_releases": {
+      ".read": "auth != null && auth.token.email == 'pravin.verma4@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'pravin.verma4@gmail.com'"
+    },
+    "users": {
+      ".read": "auth != null && (auth.token.email == 'pravin.verma4@gmail.com' || auth.uid == 'n5fKZRldLUWdiN3FjZUDgDG0vdw1')",
+      ".write": "auth != null && (auth.token.email == 'pravin.verma4@gmail.com' || auth.uid == 'n5fKZRldLUWdiN3FjZUDgDG0vdw1')",
+      "$uid": {
+        ".read": "auth != null && (auth.token.email == 'pravin.verma4@gmail.com' || auth.uid == 'n5fKZRldLUWdiN3FjZUDgDG0vdw1' || (auth.uid == $uid && data.child('disabled').val() != true))",
+        ".write": "auth != null && (auth.token.email == 'pravin.verma4@gmail.com' || auth.uid == 'n5fKZRldLUWdiN3FjZUDgDG0vdw1' || (auth.uid == $uid && data.child('disabled').val() != true && (!newData.child('disabled').exists() || newData.child('disabled').val() == data.child('disabled').val())))"
+      }
+    }
+  }
+}

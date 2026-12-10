@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BhavyaUSBIP v5.6.0 - संपूर्ण उपयोगकर्ता मार्गदर्शिका (User Manual)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+        :root {
+            --primary: #1e40af;
+            --primary-dark: #1e3a8a;
+            --primary-light: #3b82f6;
+            --primary-subtle: #eff6ff;
+            --accent: #0284c7;
+            --text-main: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --border-dark: #cbd5e1;
+            
+            --success-bg: #ecfdf5;
+            --success-border: #10b981;
+            --success-text: #065f46;
+            
+            --warning-bg: #fffbeb;
+            --warning-border: #f59e0b;
+            --warning-text: #92400e;
+            
+            --danger-bg: #fef2f2;
+            --danger-border: #ef4444;
+            --danger-text: #991b1b;
+            
+            --info-bg: #eff6ff;
+            --info-border: #3b82f6;
+            --info-text: #1e40af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Nirmala UI', Mangal, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-body);
+            line-height: 1.7;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Document Container */
+        .manual-wrapper {
+            max-width: 960px;
+            margin: 25px auto;
+            background: var(--bg-card);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        .manual-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%);
+            color: #ffffff;
+            padding: 40px 45px 30px;
+            position: relative;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .app-version-pill {
+            background: #10b981;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .manual-title {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+
+        .manual-subtitle {
+            font-size: 18px;
+            color: #e0e7ff;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .header-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 13px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #f1f5f9;
+        }
+
+        .meta-item strong {
+            color: #ffffff;
+        }
+
+        /* Table of Contents */
+        .toc-box {
+            background: var(--primary-subtle);
+            border-left: 5px solid var(--primary);
+            padding: 24px 30px;
+            margin: 30px 45px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .toc-title {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 10px 25px;
+        }
+
+        .toc-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text-body);
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .toc-link:hover {
+            background: #dbeafe;
+            color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .toc-num {
+            background: #bfdbfe;
+            color: var(--primary-dark);
+            font-weight: 700;
+            font-size: 12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Content Sections */
+        .manual-content {
+            padding: 10px 45px 40px;
+        }
+
+        .section-block {
+            margin-bottom: 45px;
+            position: relative;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .section-icon {
+            font-size: 26px;
+            width: 48px;
+            height: 48px;
+            background: #eff6ff;
+            color: var(--primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid #bfdbfe;
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+
+        h3 {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 24px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        p {
+            margin-bottom: 14px;
+            color: var(--text-body);
+        }
+
+        ul, ol {
+            margin-bottom: 16px;
+            padding-left: 24px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* Callout Boxes */
+        .callout {
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 20px 0;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            border-left: 4px solid;
+            font-size: 14.5px;
+        }
+
+        .callout-icon {
+            font-size: 22px;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .callout-content strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+
+        .callout-tip {
+            background-color: var(--success-bg);
+            border-color: var(--success-border);
+            color: var(--success-text);
+        }
+
+        .callout-warning {
+            background-color: var(--warning-bg);
+            border-color: var(--warning-border);
+            color: var(--warning-text);
+        }
+
+        .callout-info {
+            background-color: var(--info-bg);
+            border-color: var(--info-border);
+            color: var(--info-text);
+        }
+
+        .callout-danger {
+            background-color: var(--danger-bg);
+            border-color: var(--danger-border);
+            color: var(--danger-text);
+        }
+
+        /* Procedure Steps */
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 18px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: border-color 0.2s ease;
+        }
+
+        .step-item:hover {
+            border-color: var(--primary-light);
+        }
+
+        .step-badge {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+            box-shadow: 0 2px 4px rgba(30, 64, 175, 0.3);
+        }
+
+        .step-body {
+            flex-grow: 1;
+        }
+
+        .step-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        /* Screenshot Placeholder Box */
+        .screenshot-box {
+            background: #f8fafc;
+            border: 2px dashed #94a3b8;
+            border-radius: 8px;
+            padding: 25px 20px;
+            text-align: center;
+            margin: 16px 0;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #64748b;
+        }
+
+        .screenshot-icon {
+            font-size: 32px;
+            color: #94a3b8;
+        }
+
+        .screenshot-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: #475569;
+        }
+
+        .screenshot-desc {
+            font-size: 13px;
+            max-width: 500px;
+            color: #64748b;
+        }
+
+        .screenshot-tag {
+            background: #e2e8f0;
+            color: #334155;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Architecture Flow Diagram (Pure CSS) */
+        .architecture-diagram {
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px 20px;
+            margin: 25px 0;
+        }
+
+        .diag-title {
+            text-align: center;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            font-size: 15px;
+        }
+
+        .diag-grid {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .diag-node {
+            flex: 1;
+            min-width: 220px;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .diag-node.server {
+            border-color: #3b82f6;
+        }
+
+        .diag-node.cloud {
+            border-color: #8b5cf6;
+            background: #faf5ff;
+        }
+
+        .diag-node.client {
+            border-color: #10b981;
+        }
+
+        .diag-node-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .diag-node-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .diag-node-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .diag-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 20px;
+            padding: 0 5px;
+        }
+
+        .diag-arrow span {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Tables */
+        .manual-table-wrap {
+            overflow-x: auto;
+            margin: 20px 0;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        table.manual-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        table.manual-table th {
+            background-color: #1e3a8a;
+            color: #ffffff;
+            padding: 12px 16px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        table.manual-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        table.manual-table tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+
+        table.manual-table tr:hover td {
+            background-color: #f1f5f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-req {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .badge-rec {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        /* Keyboard / Code styling */
+        kbd {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            color: #0f172a;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 2px 6px;
+            display: inline-block;
+        }
+
+        code {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        /* Feature Cards Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            border-top: 3px solid var(--primary-light);
+        }
+
+        .feature-card h4 {
+            font-size: 15px;
+            color: var(--primary-dark);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .feature-card p {
+            font-size: 13.5px;
+            color: var(--text-body);
+            margin-bottom: 0;
+        }
+
+        /* Footer */
+        .manual-footer {
+            background: #0f172a;
+            color: #94a3b8;
+            padding: 30px 45px;
+            border-top: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 13px;
+        }
+
+        .manual-footer a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+
+        .manual-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Print Specific Styling */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-size: 13px !important;
+                line-height: 1.5 !important;
+            }
+
+            .manual-wrapper {
+                max-width: 100% !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+            }
+
+            .manual-header {
+                background: #1e3a8a !important;
+                color: #ffffff !important;
+                padding: 25px 30px !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .manual-content {
+                padding: 20px 30px !important;
+            }
+
+            .page-break {
+                page-break-before: always !important;
+                break-before: page !important;
+            }
+
+            .avoid-break {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .screenshot-box {
+                border: 1px solid #94a3b8 !important;
+                background: #f1f5f9 !important;
+                min-height: 100px !important;
+                padding: 15px !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .toc-box {
+                background: #f1f5f9 !important;
+                border-left-color: #1e3a8a !important;
+                padding: 15px 20px !important;
+                margin: 15px 30px !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            table.manual-table th {
+                background-color: #1e3a8a !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .callout {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .print-page-footer {
+                display: block !important;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                text-align: center;
+                font-size: 10px;
+                color: #64748b;
+                border-top: 1px solid #cbd5e1;
+                padding-top: 5px;
+            }
+        }
+
+        .print-page-footer {
+            display: none;
+        }
+
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body>
+
+<div class="manual-wrapper">
+
+    <!-- Header / Title Page -->
+    <header class="manual-header">
+        <div class="header-top">
+            <div class="brand-badge">
+                <span>🔌 USB OVER INTERNET</span>
+                <span>•</span>
+                <span>BHAVYA SOLUTIONS</span>
+            </div>
+            <div class="app-version-pill">संस्करण v5.6.0 (BhavyaWire + Live Sync)</div>
+        </div>
+        <h1 class="manual-title">BhavyaUSBIP v5.6.0 — उपयोगकर्ता मार्गदर्शिका</h1>
+        <div class="manual-subtitle">इंटरनेट और नेटवर्क पर USB डिवाइस साझा (Share) एवं उपयोग (Connect) करने की संपूर्ण गाइड</div>
+        
+        <div class="header-meta">
+            <div class="meta-item">
+                <span>👨‍💻</span>
+                <div><strong>डेवलपर:</strong> प्रवीण वर्मा (Pravin Verma)</div>
+            </div>
+            <div class="meta-item">
+                <span>🏢</span>
+                <div><strong>संस्था:</strong> Bhavya Solutions</div>
+            </div>
+            <div class="meta-item">
+                <span>🌐</span>
+                <div><strong>वेब पोर्टल:</strong> <a href="https://usbip-c0060.web.app" style="color: #bfdbfe; text-decoration: underline;" target="_blank">usbip-c0060.web.app</a></div>
+            </div>
+            <div class="meta-item">
+                <span>🖥️</span>
+                <div><strong>ऑपरेटिंग सिस्टम:</strong> Windows 10 / 11 (64-bit)</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Table of Contents -->
+    <section class="toc-box">
+        <div class="toc-title">
+            <span>📑</span>
+            <span>अनुक्रमणिका (विषय सूची)</span>
+        </div>
+        <div class="toc-grid">
+            <a href="#sec1" class="toc-link">
+                <span class="toc-num">1</span>
+                <span>परिचय (Introduction & Architecture)</span>
+            </a>
+            <a href="#sec2" class="toc-link">
+                <span class="toc-num">2</span>
+                <span>इंस्टॉलेशन गाइड (Installation Steps)</span>
+            </a>
+            <a href="#sec3" class="toc-link">
+                <span class="toc-num">3</span>
+                <span>पहली बार शुरू करना और लॉगिन (Login & Setup)</span>
+            </a>
+            <a href="#sec4" class="toc-link">
+                <span class="toc-num">4</span>
+                <span>सर्वर मोड — USB शेयर करना (Server Mode)</span>
+            </a>
+            <a href="#sec5" class="toc-link">
+                <span class="toc-num">5</span>
+                <span>क्लाइंट मोड — रिमोट USB कनेक्ट करना (Client Mode)</span>
+            </a>
+            <a href="#sec6" class="toc-link">
+                <span class="toc-num">6</span>
+                <span>सिस्टम ट्रे कार्यप्रणाली (System Tray)</span>
+            </a>
+            <a href="#sec7" class="toc-link">
+                <span class="toc-num">7</span>
+                <span>स्वचालित अपडेट (Auto-Update System)</span>
+            </a>
+            <a href="#sec8" class="toc-link">
+                <span class="toc-num">8</span>
+                <span>वेब पोर्टल व एडमिन डैशबोर्ड (Web Portal)</span>
+            </a>
+            <a href="#sec9" class="toc-link">
+                <span class="toc-num">9</span>
+                <span>समस्याएं एवं उनका समाधान (Troubleshooting)</span>
+            </a>
+            <a href="#sec10" class="toc-link">
+                <span class="toc-num">10</span>
+                <span>महत्वपूर्ण सुझाव और सावधानियां (Best Practices)</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="manual-content">
+
+        <!-- SECTION 1: परिचय -->
+        <article id="sec1" class="section-block">
+            <div class="section-header">
+                <div class="section-icon">🌐</div>
+                <h2 class="section-title">1. परिचय (Introduction)</h2>
+            </div>
+
+            <h3>BhavyaUSBIP क्या है?</h3>
+            <p>
+                <strong>BhavyaUSBIP v5.6.0</strong> एक अत्याधुनिक <em>"USB over Network / Internet"</em> सॉफ्टवेयर है, जिसमें अब हमारा अपना कस्टम <strong>BhavyaWire Engine (UsbDk Low Latency)</strong> डिफ़ॉल्ट रूप से शामिल है। यह आपको किसी एक कंप्यूटर में भौतिक (physically) रूप से लगी किसी भी USB डिवाइस (जैसे Mantra MFS110 / Morpho बायोमेट्रिक, डिजिटल डोंगल, प्रिंटर, स्कैनर, वेबकैम, पेनड्राइव, कार्ड रीडर आदि) को स्थानीय नेटवर्क (LAN) या दुनिया के किसी भी कोने में इंटरनेट के माध्यम से दूसरे कंप्यूटर के साथ साझा करने की सुविधा देता है।
+            </p>
+            <p>
+                जिस कंप्यूटर में USB डिवाइस लगाई जाती है, उसे <strong>सर्वर (Server)</strong> कहा जाता है और जो कंप्यूटर दूर बैठकर उस डिवाइस का उपयोग करता है, उसे <strong>क्लाइंट (Client)</strong> कहा जाता है। क्लाइंट कंप्यूटर पर यह USB डिवाइस बिल्कुल ऐसे काम करती है मानो वह सीधे उसी कंप्यूटर के USB पोर्ट में लगी हो!
+            </p>
+
+            <div class="callout callout-info">
+                <div class="callout-icon">⚡</div>
+                <div class="callout-content">
+                    <strong>v5.6.0 नए मुख्य फीचर्स (BhavyaWire + Live Sync):</strong><br>
+                    • <strong>BhavyaWire Custom Engine (Default):</strong> बिना मूल ड्राइवर बदले <code>UsbDk</code> फ़िल्टर से अल्ट्रा-लो लेटेंसी कैप्चर व <code>zlib</code> डेटा कंप्रेशन।<br>
+                    • <strong>रियल-टाइम लाइव सिंक (Live Sync):</strong> USB प्लग/अनप्लग होते ही सर्वर व क्लाइंट पर 1 सेकंड के भीतर ऑटो अपडेट।<br>
+                    • <strong>स्मार्ट डिवाइस नाम व कैटेगरी:</strong> हर डिवाइस का असली नाम व प्रकार (जैसे <em>Mantra_MFS110 • Biometric</em>, <em>Camera</em>, <em>Bluetooth</em>) स्वतः दिखता है।<br>
+                    • <strong>मैनुअल शेयर/कनेक्ट सुरक्षा:</strong> कोई भी डिवाइस अपने आप शेयर नहीं होगी — केवल सर्वर पर <em>Send to client</em> या क्लाइंट पर <em>Connect</em> दबाने पर ही जुड़ेगी।<br>
+                    • <strong>स्टैटिक आईपी की आवश्यकता नहीं:</strong> ऑटोमैटिक Cloudflare टनल व Google Firebase द्वारा सुरक्षित कनेक्शन।
+                </div>
+            </div>
+
+            <h3>यह तकनीक कैसे काम करती है? (Architecture)</h3>
+            <p>नीचे दिए गए आरेख से समझें कि डिवाइस शेयरिंग कैसे पूरी तरह सुरक्षित रूप से काम करती है:</p>
+
+            <!-- CSS Diagram -->
+            <div class="architecture-diagram avoid-break">
+                <div class="diag-title">⚡ BhavyaUSBIP डेटा ट्रांसमिशन आर्किटेक्चर ⚡</div>
+                <div class="diag-grid">
+                    <div class="diag-node server">
+                        <div class="diag-node-icon">🖥️🔌</div>
+                        <div class="diag-node-title">सर्वर पीसी (Server PC)</div>
+                        <div class="diag-node-desc">
+                            कंप्यूटर जहाँ फिजिकल USB डिवाइस (डोंगल/प्रिंटर) लगी है।<br>
+                            <em>(BhavyaUSBIP Server Mode)</em>
+                        </div>
+                    </div>
+
+                    <div class="diag-arrow">
+                        <span>सुरक्षित टनल ➔</span>
+                        <span>⇄</span>
+                        <span>⇦ सिग्नलिंग</span>
+                    </div>
+
+                    <div class="diag-node cloud">
+                        <div class="diag-node-icon">☁️🔒</div>
+                        <div class="diag-node-title">सुरक्षित क्लाउड टनल व फायरबेस</div>
+                        <div class="diag-node-desc">
+                            - एंड-टू-एंड एनक्रिप्टेड टनल<br>
+                            - Firebase रीयल-टाइम ऑथेंटिकेशन<br>
+                            - ऑटोमैटिक हैंडशेक
+                        </div>
+                    </div>
+
+                    <div class="diag-arrow">
+                        <span>वर्चुअल डेटा ➔</span>
+                        <span>⇄</span>
+                        <span>⇦ USB कमांड्स</span>
+                    </div>
+
+                    <div class="diag-node client">
+                        <div class="diag-node-icon">💻✨</div>
+                        <div class="diag-node-title">क्लाइंट पीसी (Client PC)</div>
+                        <div class="diag-node-desc">
+                            दूर बैठा कंप्यूटर जो डिवाइस का उपयोग करेगा।<br>
+                            <em>(Windows डिवाइस मैनेजर में वर्चुअल USB दिखेगी)</em>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>मुख्य विशेषताएं (Key Features):</h3>
+            <div class="features-grid avoid-break">
+                <div class="feature-card">
+                    <h4>🔄 2-इन-1 हाइब्रिड आर्किटेक्चर</h4>
+                    <p>एक ही सॉफ्टवेयर में सर्वर (शेयरिंग) और क्लाइंट (कनेक्टिंग) दोनों मोड्स उपलब्ध हैं। अतिरिक्त टूल की आवश्यकता नहीं।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔒 क्लाउड टनलिंग सुरक्षा</h4>
+                    <p>हाई-स्पीड एनक्रिप्टेड टनल द्वारा इंटरनेट पर डेटा सुरक्षित रूप से बिना किसी स्पीड ड्रॉप के पहुंचता है।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🛡️ ऑटो-कनेक्ट व रिकवरी</h4>
+                    <p>नेटवर्क में रुकावट आने पर कनेक्शन स्वतः रीकनेक्ट होने का प्रयास करता है। निरंतर काम के लिए उत्तम।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🚀 इन-बिल्ट ऑटो अपडेटर</h4>
+                    <p>नया वर्ज़न आते ही एक क्लिक में बैकग्राउंड में डाउनलोड होकर स्वतः अपडेट हो जाता है।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🌐 वेब एडमिन डैशबोर्ड</h4>
+                    <p>वेब ब्राउज़र से अपने सभी रजिस्टर्ड कंप्यूटर्स, उनकी ऑनलाइन स्थिति और शेयरिंग को ट्रैक करें।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📥 सिस्टम ट्रे इंटीग्रेशन</h4>
+                    <p>विंडो बंद करने पर भी बैकग्राउंड में सिस्टम ट्रे में चलता रहता है, जिससे कनेक्शन कभी नहीं टूटता।</p>
+                </div>
+            </div>
+
+            <h3>सिस्टम आवश्यकताएं (System Requirements):</h3>
+            <div class="manual-table-wrap avoid-break">
+                <table class="manual-table">
+                    <thead>
+                        <tr>
+                            <th>घटक (Component)</th>
+                            <th>न्यूनतम आवश्यकता (Minimum)</th>
+                            <th>अनुशंसित (Recommended)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>ऑपरेटिंग सिस्टम</strong></td>
+                            <td>Windows 10 (64-bit)</td>
+                            <td>Windows 11 (64-bit) Latest Build</td>
+                        </tr>
+                        <tr>
+                            <td><strong>प्रोसेसर (CPU)</strong></td>
+                            <td>Dual Core 2.0 GHz</td>
+                            <td>Quad Core i3/i5/Ryzen या अधिक</td>
+                        </tr>
+                        <tr>
+                            <td><strong>रैम (RAM)</strong></td>
+                            <td>2 GB RAM</td>
+                            <td>4 GB RAM या अधिक</td>
+                        </tr>
+                        <tr>
+                            <td><strong>हार्ड डिस्क स्पेस</strong></td>
+                            <td>200 MB फ्री स्पेस</td>
+                            <td>500 MB SSD फ्री स्पेस</td>
+                        </tr>
+                        <tr>
+                            <td><strong>इंटरनेट कनेक्शन</strong></td>
+                            <td>1 Mbps ब्रॉडबैंड या 4G</td>
+                            <td>10+ Mbps लो-लेटेंसी स्टेबल कनेक्शन</td>
+                        </tr>
+                        <tr>
+                            <td><strong>सिस्टम परमिशन</strong></td>
+                            <td><span class="badge badge-req">Administrator Rights अनिवार्य</span></td>
+                            <td>ड्राइवर लोडिंग हेतु एडमिन राइट्स आवश्यक</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <!-- SECTION 2: इंस्टॉलेशन -->
+        <article id="sec2" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">📦</div>
+                <h2 class="section-title">2. इंस्टॉलेशन (Installation Guide)</h2>
+            </div>
+
+            <p>BhavyaUSBIP v5.6.0 को अपने कंप्यूटर में इंस्टॉल करना बेहद आसान और सुरक्षित है। यह एक <strong>100% Standalone Offline Setup</strong> है जिसमें सभी जरूरी ड्राइवर पहले से शामिल हैं:</p>
+
+            <div class="steps-container">
+
+                <!-- Step 1 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">1</div>
+                    <div class="step-body">
+                        <div class="step-title">सेटअप फ़ाइल प्राप्त करें</div>
+                        <p>
+                            आधिकारिक स्रोत या वेब पोर्टल (<a href="https://usbip-c0060.web.app" target="_blank">usbip-c0060.web.app</a>) से <code>BhavyaUSBIP_Setup_v5.6.0.exe</code> फ़ाइल डाउनलोड करें।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">📁</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: डाउनलोड फ़ोल्डर में BhavyaUSBIP_Setup_v5.6.0.exe]</div>
+                            <div class="screenshot-desc">डाउनलोड फोल्डर में सेटअप आइकन पर ध्यान दें। फ़ाइल का आकार लगभग 98 MB (सभी ड्राइवर सहित) होगा।</div>
+                            <span class="screenshot-tag">Screenshot 2.1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">2</div>
+                    <div class="step-body">
+                        <div class="step-title">पुराना वर्ज़न हटाएं (यदि पहले से इंस्टॉल है)</div>
+                        <p>
+                            यदि आपके कंप्यूटर में BhavyaUSBIP का कोई पुराना वर्ज़न (जैसे v4.x या v5.0) पहले से है, तो नए वर्ज़न के सुगम संचालन हेतु <em>Windows Control Panel ➔ Programs and Features</em> में जाकर पुराने वर्ज़न को अनइंस्टॉल (Uninstall) कर लें।
+                        </p>
+                        <div class="callout callout-warning">
+                            <div class="callout-icon">⚠️</div>
+                            <div class="callout-content">
+                                <strong>महत्वपूर्ण नोट:</strong> अनइंस्टॉल करने से आपके अकाउंट की जानकारी नष्ट नहीं होती है; वह क्लाउड पर सुरक्षित रहती है।
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">3</div>
+                    <div class="step-body">
+                        <div class="step-title">सेटअप फ़ाइल पर डबल-क्लिक करें</div>
+                        <p>
+                            डाउनलोड की गई <code>BhavyaUSBIP_Setup_v5.6.0.exe</code> फ़ाइल पर माउस से डबल-क्लिक करें या राइट-क्लिक करके <strong>"Run as administrator"</strong> चुनें।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🖱️</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: राइट-क्लिक ➔ Run as administrator]</div>
+                            <div class="screenshot-desc">हमेशा 'Run as administrator' चुनना सबसे सुरक्षित और अनुशंसित तरीका है।</div>
+                            <span class="screenshot-tag">Screenshot 2.2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">4</div>
+                    <div class="step-body">
+                        <div class="step-title">UAC पॉपअप में "हाँ" (Yes) पर क्लिक करें</div>
+                        <p>
+                            Windows User Account Control (UAC) की एक नीली या पीली खिड़की खुलेगी, जो पूछेगी: <em>"Do you want to allow this app to make changes to your device?"</em>
+                        </p>
+                        <p>यहाँ निसंकोच <strong>"हाँ" (Yes)</strong> बटन पर क्लिक करें ताकि आवश्यक USB ड्राइवर इंस्टॉल हो सकें।</p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🛡️</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Windows UAC Permission Prompt - "Yes" Button]</div>
+                            <div class="screenshot-desc">प्रशासक अनुमति (Admin Privileges) मिलने के बाद ही इंस्टॉलर आगे बढ़ेगा।</div>
+                            <span class="screenshot-tag">Screenshot 2.3</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">5</div>
+                    <div class="step-body">
+                        <div class="step-title">ड्राइवर व फ़ाइलें ऑटोमैटिक इंस्टॉल होंगी</div>
+                        <p>
+                            सेटअप विज़ार्ड खुद-ब-खुद निम्नलिखित घटकों को <code>C:\Program Files\BhavyaUSBIP\</code> में स्थापित करेगा:
+                        </p>
+                        <ul>
+                            <li><strong>BhavyaWire Driver (Default):</strong> <code>UsbDk_x64</code> (बायोमेट्रिक, डोंगल व लो-लेटेंसी कैप्चर हेतु फ़िल्टर ड्राइवर)</li>
+                            <li><strong>Server Driver (Classic):</strong> <code>usbipd-win</code> (USB/IP डिवाइस शेयरिंग हेतु ड्राइवर)</li>
+                            <li><strong>Client Driver:</strong> <code>usbip / usbip2_ude</code> (दूरस्थ डिवाइस अटैच करने हेतु Microsoft-Signed वर्चुअल ड्राइवर)</li>
+                            <li><strong>Core Agent Engine:</strong> ऑफलाइन <code>cloudflared.exe</code>, <code>libusb-1.0.dll</code> व मुख्य सॉफ्टवेयर फ़ाइलें</li>
+                        </ul>
+                        <div class="callout callout-warning" style="margin-top: 10px;">
+                            <div class="callout-icon">🔄</div>
+                            <div class="callout-content">
+                                <strong>पहली बार इंस्टॉल करने के बाद 1 बार PC Restart करें:</strong> नए सिस्टम पर <code>UsbDk</code> फ़िल्टर ड्राइवर को सक्रिय करने के लिए इंस्टॉलेशन के बाद कंप्यूटर को एक बार रीस्टार्ट अवश्य करें। रीस्टार्ट के बाद ऐप में <strong>"UsbDk Driver: Active"</strong> हरा बैज दिखेगा।
+                            </div>
+                        </div>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">⚙️</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Installation Progress Bar व Driver Install Status]</div>
+                            <div class="screenshot-desc">प्रोग्रेस बार पूरा होने में 10 से 30 सेकंड का समय लग सकता है।</div>
+                            <span class="screenshot-tag">Screenshot 2.4</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 6 -->
+                <div class="step-item avoid-break">
+                    <div class="step-badge">6</div>
+                    <div class="step-body">
+                        <div class="step-title">इंस्टॉलेशन पूरा करें और सॉफ्टवेयर चालू करें</div>
+                        <p>
+                            इंस्टॉलेशन समाप्त होने पर अंतिम विंडो आएगी। <strong>"Launch BhavyaUSBIP"</strong> के चेकबॉक्स पर टिक लगा रहने दें और <strong>"Finish"</strong> बटन दबाएं। आपके डेस्कटॉप पर <em>BhavyaUSBIP</em> का शॉर्टकट आइकॉन भी बन जाएगा।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🎉</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Setup Complete Wizard - "Finish" Button]</div>
+                            <div class="screenshot-desc">सफलतापूर्वक इंस्टॉलेशन संपन्न होने की स्क्रीन।</div>
+                            <span class="screenshot-tag">Screenshot 2.5</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </article>
+
+        <!-- SECTION 3: पहली बार शुरू करना -->
+        <article id="sec3" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">🚀</div>
+                <h2 class="section-title">3. पहली बार शुरू करना और खाता लॉगिन (First Launch & Login)</h2>
+            </div>
+
+            <h3>स्प्लैश स्क्रीन (Splash Screen)</h3>
+            <p>
+                जब आप BhavyaUSBIP शुरू करते हैं, तो सबसे पहले एक सुंदर स्प्लैश स्क्रीन दिखाई देती है। यह स्क्रीन बैकग्राउंड में नेटवर्क कनेक्शन, आवश्यक यूएसबी सर्विस तथा अपडेट्स की जांच (Checking for updates) करती है। कुछ ही पलों में यह आपको मुख्य स्क्रीन पर ले जाती है।
+            </p>
+            <div class="screenshot-box avoid-break">
+                <div class="screenshot-icon">⏳</div>
+                <div class="screenshot-title">[यहाँ स्क्रीनशॉट: स्प्लैश स्क्रीन - "Checking for updates..." व "Initialising..."]</div>
+                <div class="screenshot-desc">सॉफ्टवेयर स्टार्टअप के समय सिस्टम की आवश्यक सेवाएं लोड करता है।</div>
+                <span class="screenshot-tag">Screenshot 3.1</span>
+            </div>
+
+            <h3>खाता प्रमाणन (Authentication)</h3>
+            <p>
+                सुरक्षा कारणों से केवल प्रमाणित उपयोगकर्ता ही USB डिवाइस शेयर या कनेक्ट कर सकते हैं। आपके सामने लॉगिन / साइन-अप स्क्रीन आएगी:
+            </p>
+
+            <div class="steps-container">
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">A</div>
+                    <div class="step-body">
+                        <div class="step-title">नया खाता बनाएं (Sign Up) — यदि आप पहली बार उपयोग कर रहे हैं</div>
+                        <ol>
+                            <li>स्क्रीन पर <strong>"Sign Up"</strong> टैब / बटन पर क्लिक करें।</li>
+                            <li><strong>Email:</strong> अपना वैध ईमेल पता दर्ज करें (उदा. <code>rahul@example.com</code>)।</li>
+                            <li><strong>Password:</strong> कम से कम 6 अक्षरों का सुरक्षित पासवर्ड बनाएं।</li>
+                            <li><strong>Computer Name:</strong> अपने इस कंप्यूटर का एक पहचान नाम दें (जैसे <em>Office-PC</em>, <em>Billing-Counter</em> आदि)।</li>
+                            <li>नीले रंग के <strong>"Sign Up"</strong> बटन पर क्लिक करें। आपका खाता तुरंत बन जाएगा।</li>
+                        </ol>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">📝</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Sign Up Screen - Email, Password और Computer Name इनपुट]</div>
+                            <div class="screenshot-desc">नया खाता बनाते समय कंप्यूटर का नाम स्पष्ट रखें ताकि क्लाइंट सूची में पहचानना आसान हो।</div>
+                            <span class="screenshot-tag">Screenshot 3.2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">B</div>
+                    <div class="step-body">
+                        <div class="step-title">पुराने खाते में लॉगिन करें (Sign In)</div>
+                        <ol>
+                            <li><strong>"Sign In"</strong> टैब चुनें।</li>
+                            <li>पंजीकृत <strong>Email</strong> और <strong>Password</strong> दर्ज करें।</li>
+                            <li><strong>"Sign In"</strong> बटन पर क्लिक करें।</li>
+                        </ol>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🔑</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Login Screen - Email और Password फ़ील्ड]</div>
+                            <div class="screenshot-desc">सही क्रेडेंशियल भरते ही सॉफ्टवेयर का मुख्य डैशबोर्ड खुल जाएगा।</div>
+                            <span class="screenshot-tag">Screenshot 3.3</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="callout callout-tip avoid-break">
+                <div class="callout-icon">💡</div>
+                <div class="callout-content">
+                    <strong>ऑटो-लॉगिन ("याद रखें" सुविधा):</strong>
+                    एक बार सफलतापूर्वक लॉगिन करने के बाद BhavyaUSBIP आपके सुरक्षित ऑथेंटिकेशन टोकन को सहेज लेता है। अगली बार कंप्यूटर रीस्टार्ट करने पर आपको दोबारा पासवर्ड डालने की आवश्यकता नहीं होगी; सॉफ्टवेयर स्वतः लॉगिन हो जाएगा!
+                </div>
+            </div>
+        </article>
+
+        <!-- SECTION 4: सर्वर मोड -->
+        <article id="sec4" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">🖥️</div>
+                <h2 class="section-title">4. सर्वर मोड — USB डिवाइस शेयर करना (Server Mode)</h2>
+            </div>
+
+            <p>
+                <strong>सर्वर मोड का उपयोग:</strong> जब आपको इस कंप्यूटर में फिजिकली लगी किसी USB डिवाइस (जैसे कोई डोंगल, प्रिंटर या फिंगरप्रिंट स्कैनर) को दूसरे किसी दूरस्थ व्यक्ति के साथ शेयर करना हो।
+            </p>
+
+            <div class="steps-container">
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">1</div>
+                    <div class="step-body">
+                        <div class="step-title">सर्वर (Server) टैब खोलें</div>
+                        <p>
+                            सॉफ्टवेयर के बाएं साइडबार मेनू में सबसे ऊपर <strong>"Server"</strong> विकल्प पर क्लिक करें। मुख्य स्क्रीन पर <em>"Share USB devices"</em> का हेडर दिखेगा।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">2</div>
+                    <div class="step-body">
+                        <div class="step-title">क्लाउड टनल स्थिति जांचें</div>
+                        <p>
+                            शीर्ष कार्ड में <strong>"Tunnel address"</strong> दिखाई देगा। ऐप खुलते ही यह सुरक्षित टनल बनाना शुरू करता है (प्रारंभ में पीला <em>"Starting..."</em> दिखेगा, फिर कुछ ही सेकंड में हरा होकर टनल का यूआरएल प्रदर्शित करेगा)।
+                        </p>
+                        <div class="callout callout-info">
+                            <div class="callout-icon">📌</div>
+                            <div class="callout-content">
+                                यह टनल आपके कंप्यूटर को सीधे Firebase और रिमोट क्लाइंट से जोड़ती है।
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">3</div>
+                    <div class="step-body">
+                        <div class="step-title">USB डिवाइसों की सूची देखें</div>
+                        <p>
+                            नीचे आपके कंप्यूटर में लगी सभी USB डिवाइसों के कार्ड्स दिखेंगे। हर कार्ड में डिवाइस का नाम, हार्डवेयर आईडी (VID:PID, BUSID) और वर्तमान स्थिति दिखाई देती है।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🔌</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Server View - USB डिवाइसों की सूची और Tunnel Address]</div>
+                            <div class="screenshot-desc">सभी कनेक्टेड डिवाइस कार्ड रूप में दिखेंगी और उनके सामने 'Share' बटन होगा।</div>
+                            <span class="screenshot-tag">Screenshot 4.1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">4</div>
+                    <div class="step-body">
+                        <div class="step-title">"Share" बटन दबाएं</div>
+                        <p>
+                            जिस USB डिवाइस को आप साझा करना चाहते हैं, उसके सामने नीले रंग के <strong>"Share"</strong> बटन पर क्लिक करें।
+                        </p>
+                        <ul>
+                            <li>ड्राइवर उस डिवाइस को शेयरिंग हेतु बाइंड (Bind) करेगा।</li>
+                            <li>डिवाइस कार्ड पर हरा बैज <strong>"Shared"</strong> आ जाएगा।</li>
+                            <li>Firebase डेटाबेस पर तुरंत स्थिति अपडेट होगी ताकि क्लाइंट्स को यह डिवाइस ऑनलाइन दिखने लगे।</li>
+                        </ul>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">✅</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: डिवाइस शेयर होने के बाद "Shared" बैज और "Stop Sharing" बटन]</div>
+                            <div class="screenshot-desc">डिवाइस शेयर होने के बाद बटन लाल रंग के 'Stop Sharing' में बदल जाता है।</div>
+                            <span class="screenshot-tag">Screenshot 4.2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">5</div>
+                    <div class="step-body">
+                        <div class="step-title">शेयरिंग बंद करना (Unshare / Stop Sharing)</div>
+                        <p>
+                            जब काम पूरा हो जाए और आप डिवाइस को वापस सामान्य स्थानीय उपयोग में लाना चाहें, तो उसी डिवाइस के कार्ड पर लाल रंग के <strong>"Stop Sharing"</strong> (या Unshare) बटन पर क्लिक करें। डिवाइस तुरंत मुक्त हो जाएगी।
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="callout callout-tip avoid-break">
+                <div class="callout-icon">💡</div>
+                <div class="callout-content">
+                    <strong>Live Logs और History पैनल:</strong>
+                    सर्वर स्क्रीन के निचले हिस्से में 'Live logs' और 'History' के दो टैब दिए गए हैं। यहाँ आप देख सकते हैं कि कौन सी तारीख व समय पर कौन सी डिवाइस शेयर हुई या क्लाइंट द्वारा कब कनेक्ट की गई।
+                </div>
+            </div>
+        </article>
+
+        <!-- SECTION 5: क्लाइंट मोड -->
+        <article id="sec5" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">💻</div>
+                <h2 class="section-title">5. क्लाइंट मोड — रिमोट USB कनेक्ट करना (Client Mode)</h2>
+            </div>
+
+            <p>
+                <strong>क्लाइंट मोड का उपयोग:</strong> जब आपको किसी अन्य कंप्यूटर (सर्वर) द्वारा इंटरनेट पर शेयर की गई USB डिवाइस को अपने इस कंप्यूटर में उपयोग करना हो।
+            </p>
+
+            <div class="steps-container">
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">1</div>
+                    <div class="step-body">
+                        <div class="step-title">क्लाइंट (Client) टैब खोलें</div>
+                        <p>
+                            सॉफ्टवेयर के बाएं साइडबार मेनू में <strong>"Client"</strong> पर क्लिक करें। स्क्रीन दो भागों (बाएं और दाएं) में विभाजित दिखेगी।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">2</div>
+                    <div class="step-body">
+                        <div class="step-title">उपलब्ध सर्वर कंप्यूटर चुनें (Left Pane)</div>
+                        <p>
+                            बाईं ओर <strong>"SERVERS"</strong> की सूची दिखेगी। आपके खाते से जुड़े सभी ऑनलाइन कंप्यूटर यहाँ हरे बिंदु (● Online) के साथ दिखाई देंगे। उस कंप्यूटर के नाम पर क्लिक करें जिसकी USB डिवाइस आप इस्तेमाल करना चाहते हैं।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">🖥️</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Client View - बाएं पैनल में ऑनलाइन सर्वर पीसी की सूची]</div>
+                            <div class="screenshot-desc">सर्वर चुनने पर दाईं तरफ उस कंप्यूटर की सभी शेयर की गई USB डिवाइस दिखेंगी।</div>
+                            <span class="screenshot-tag">Screenshot 5.1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">3</div>
+                    <div class="step-body">
+                        <div class="step-title">USB डिवाइस देखें और "Attach" / "Connect" करें (Right Pane)</div>
+                        <p>
+                            दाईं ओर चुने गए सर्वर पर शेयर की गई सभी USB डिवाइसों की सूची दिखेगी। अपनी मनचाही डिवाइस के कार्ड पर दिए गए <strong>"Attach"</strong> (या <strong>"Connect"</strong>) बटन पर क्लिक करें।
+                        </p>
+                        <ul>
+                            <li>सॉफ्टवेयर दूरस्थ सर्वर से संपर्क साधेगा।</li>
+                            <li>Windows Client Driver रिमोट डिवाइस को आपके सिस्टम पर वर्चुअल USB पोर्ट पर माउंट कर देगा।</li>
+                            <li>Windows में "USB Device Connected" की जानी-पहचानी आवाज़ (Chime) सुनाई देगी!</li>
+                            <li>कार्ड पर हरा बैज <strong>"Attached"</strong> दिखने लगेगा।</li>
+                        </ul>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">⚡</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: डिवाइस Attach होने के बाद हरा "Attached" बैज व "Detach" बटन]</div>
+                            <div class="screenshot-desc">अब यह डिवाइस आपके कंप्यूटर के Device Manager में बिल्कुल लोकल USB की तरह काम करेगी।</div>
+                            <span class="screenshot-tag">Screenshot 5.2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">4</div>
+                    <div class="step-body">
+                        <div class="step-title">डिवाइस का सामान्य उपयोग करें</div>
+                        <p>
+                            अब आप अपने सॉफ्टवेयर (जैसे डोंगल-आधारित सॉफ्टवेयर, प्रिंटर यूटिलिटी या स्कैनर ऐप) को खोलें। आपका सॉफ्टवेयर डिवाइस को सामान्य लोकल यूएसबी की तरह पहचान लेगा।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">5</div>
+                    <div class="step-body">
+                        <div class="step-title">काम पूरा होने पर "Detach" / "Disconnect" करें</div>
+                        <p>
+                            जब आपका काम पूरा हो जाए, तो BhavyaUSBIP में उसी डिवाइस के सामने दिए गए लाल रंग के <strong>"Detach"</strong> (या Disconnect) बटन पर क्लिक करें ताकि सर्वर की डिवाइस फ्री हो सके और अन्य उपयोगकर्ता या सर्वर स्वयं उसका उपयोग कर सके।
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="callout callout-warning avoid-break">
+                <div class="callout-icon">⚠️</div>
+                <div class="callout-content">
+                    <strong>आवश्यक नियम:</strong>
+                    एक USB डिवाइस को एक समय में केवल एक ही कंप्यूटर (या तो सर्वर स्वयं या कोई एक क्लाइंट) इस्तेमाल कर सकता है। जब क्लाइंट 'Attach' करता है, तो सर्वर पर वह डिवाइस अस्थायी रूप से लॉक हो जाती है। 'Detach' करने पर ही वह दोबारा सर्वर पर उपलब्ध होती है।
+                </div>
+            </div>
+        </article>
+
+        <!-- SECTION 6: सिस्टम ट्रे -->
+        <article id="sec6" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">📥</div>
+                <h2 class="section-title">6. सिस्टम ट्रे कार्यप्रणाली (System Tray)</h2>
+            </div>
+
+            <p>
+                BhavyaUSBIP को निरंतर चलने वाली सर्विस के रूप में डिज़ाइन किया गया है। इसलिए जब आप मुख्य विंडो के शीर्ष-दाएं कोने में स्थित <strong>"X"</strong> (क्लोज बटन) पर क्लिक करते हैं, तो सॉफ्टवेयर बंद होने के बजाय स्वचालित रूप से बैकग्राउंड में <strong>सिस्टम ट्रे (System Tray)</strong> में मिनिमाइज़ हो जाता है।
+            </p>
+
+            <div class="callout callout-tip avoid-break">
+                <div class="callout-icon">💡</div>
+                <div class="callout-content">
+                    <strong>कनेक्शन कभी नहीं कटता:</strong>
+                    सिस्टम ट्रे में मिनिमाइज़ रहने से आपकी शेयर की गई USB डिवाइस या कनेक्टेड सेशन में कोई रुकावट नहीं आती। आप विंडो बंद करके अपने दूसरे काम बिना किसी चिंता के कर सकते हैं।
+                </div>
+            </div>
+
+            <h3>सिस्टम ट्रे आइकन का उपयोग कैसे करें?</h3>
+            <ol>
+                <li>
+                    <strong>ट्रे आइकन ढूंढें:</strong> अपनी स्क्रीन के नीचे दाईं ओर घड़ी (Clock) के बगल में ऊपर तीर <code>^</code> (Show hidden icons) पर क्लिक करें। वहां आपको BhavyaUSBIP का गोल नीला लोगो दिखेगा।
+                </li>
+                <li>
+                    <strong>विंडो वापस लाएं (Restore):</strong> ट्रे आइकन पर <strong>डबल-क्लिक</strong> करें या उस पर राइट-क्लिक करके <strong>"Show Window"</strong> चुनें। मुख्य विंडो तुरंत सामने आ जाएगी।
+                </li>
+                <li>
+                    <strong>ऐप को पूरी तरह बंद करें (Exit App):</strong> यदि आप सॉफ्टवेयर को वास्तव में पूरी तरह बंद करना चाहते हैं, तो ट्रे आइकन पर <strong>माउस से राइट-क्लिक करें</strong> और मेनू में सबसे नीचे दिए गए <strong>"Exit"</strong> विकल्प पर क्लिक करें।
+                </li>
+            </ol>
+
+            <div class="screenshot-box avoid-break">
+                <div class="screenshot-icon">🖱️</div>
+                <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Windows Taskbar System Tray - BhavyaUSBIP Right Click Menu (Show Window / Exit)]</div>
+                <div class="screenshot-desc">घड़ी के पास ट्रे आइकन पर राइट-क्लिक करने पर दिखने वाले विकल्प।</div>
+                <span class="screenshot-tag">Screenshot 6.1</span>
+            </div>
+
+            <div class="callout callout-danger avoid-break">
+                <div class="callout-icon">🛑</div>
+                <div class="callout-content">
+                    <strong>ध्यान दें:</strong> यदि आप "Exit" चुनते हैं, तो सभी सक्रिय USB शेयरिंग और क्लाइंट कनेक्शंस तुरंत बंद हो जाएंगे। इसलिए केवल तभी Exit करें जब आपका कोई महत्वपूर्ण कार्य अधूरा न हो।
+                </div>
+            </div>
+        </article>
+
+        <!-- SECTION 7: ऑटो-अपडेट -->
+        <article id="sec7" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">🔄</div>
+                <h2 class="section-title">7. स्वचालित अपडेट (Auto-Update System)</h2>
+            </div>
+
+            <p>
+                BhavyaUSBIP v5.2 में एक अत्यंत शक्तिशाली और पारदर्शी इन-बिल्ट ऑटो-अपडेट सिस्टम शामिल है। आपको कभी भी मैन्युअल रूप से नई फ़ाइलें खोजने या डाउनलोड लिंक ढूंढने की आवश्यकता नहीं है।
+            </p>
+
+            <h3>अपडेट प्रक्रिया कैसे काम करती है?</h3>
+            <div class="steps-container">
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">1</div>
+                    <div class="step-body">
+                        <div class="step-title">स्वचालित जांच (Startup Version Check)</div>
+                        <p>
+                            जब भी आप सॉफ्टवेयर खोलते हैं, यह स्प्लैश स्क्रीन के दौरान Firebase रीयल-टाइम डेटाबेस से नवीनतम उपलब्ध वर्ज़न की जांच करता है।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">2</div>
+                    <div class="step-body">
+                        <div class="step-title">अपडेट डायलॉग बॉक्स</div>
+                        <p>
+                            यदि कोई नया अपडेट उपलब्ध होता है, तो स्क्रीन पर एक आकर्षक डायलॉग बॉक्स प्रकट होता है, जिसमें नए वर्ज़न का नंबर, फ़ाइल साइज और <em>Release Notes</em> (क्या-क्या नए सुधार हुए हैं) दिखाए जाते हैं।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">📢</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Update Available Dialog - Version Details व "Update Now" Button]</div>
+                            <div class="screenshot-desc">अपडेट बॉक्स में उपयोगकर्ता को नए फीचर्स की संक्षिप्त जानकारी दी जाती है।</div>
+                            <span class="screenshot-tag">Screenshot 7.1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">3</div>
+                    <div class="step-body">
+                        <div class="step-title">"Update Now" पर क्लिक करें</div>
+                        <p>
+                            जैसे ही आप नीले <strong>"Update Now"</strong> बटन पर क्लिक करते हैं, सॉफ्टवेयर सीधे सुरक्षित क्लाउड सर्वर से नया इंस्टॉलर डाउनलोड करना शुरू कर देता है। स्क्रीन पर लाइव प्रोग्रेस बार प्रतिशत (0% से 100%) दिखाती है।
+                        </p>
+                        <div class="screenshot-box">
+                            <div class="screenshot-icon">⬇️</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Download Progress Bar (डाउनलोड प्रतिशत व स्पीड)]</div>
+                            <div class="screenshot-desc">डाउनलोड पूरा होने तक डायलॉग बॉक्स खुला रखें।</div>
+                            <span class="screenshot-tag">Screenshot 7.2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">4</div>
+                    <div class="step-body">
+                        <div class="step-title">"Install Now" और स्वतः रीस्टार्ट</div>
+                        <p>
+                            डाउनलोड पूरा होते ही बटन <strong>"Install Now"</strong> में बदल जाता है। इस पर क्लिक करते ही:
+                        </p>
+                        <ul>
+                            <li>पुराना ऐप सुरक्षित रूप से बंद हो जाएगा।</li>
+                            <li>नया इंस्टॉलर स्वचालित रूप से चलेगा और सभी फ़ाइलें अपडेट कर देगा।</li>
+                            <li>कुछ ही पलों में नया वर्ज़न अपने आप लोड हो जाएगा।</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </article>
+
+        <!-- SECTION 8: वेब पोर्टल -->
+        <article id="sec8" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">🌐</div>
+                <h2 class="section-title">8. वेब पोर्टल व एडमिन डैशबोर्ड (Web Portal)</h2>
+            </div>
+
+            <p>
+                Bhavya Solutions द्वारा एक केंद्रीकृत क्लाउड वेब पोर्टल प्रदान किया गया है, जिसकी मदद से आप अपने सभी कार्यालयों, शाखाओं या घर के कंप्यूटर्स की निगरानी किसी भी वेब ब्राउज़र (Chrome, Edge, Firefox, Mobile Browser) से कर सकते हैं।
+            </p>
+
+            <div class="callout callout-info avoid-break">
+                <div class="callout-icon">🔗</div>
+                <div class="callout-content">
+                    <strong>वेब पोर्टल लिंक:</strong>
+                    <a href="https://usbip-c0060.web.app" target="_blank" style="font-weight: 700; color: #1e40af; text-decoration: underline;">https://usbip-c0060.web.app</a>
+                </div>
+            </div>
+
+            <h3>वेब पोर्टल के मुख्य उपयोग और कार्य:</h3>
+            <div class="features-grid avoid-break">
+                <div class="feature-card">
+                    <h4>🖥️ लाइव कंप्यूटर मॉनिटरिंग</h4>
+                    <p>देखें कि आपके नेटवर्क के कौन-कौन से कंप्यूटर्स वर्तमान में चालू (Online) हैं और कौन से बंद (Offline) हैं।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🔌 एक्टिव शेयरिंग स्टेटस</h4>
+                    <p>यह ट्रैक करें कि किस कंप्यूटर पर कौन-सी यूएसबी डिवाइस शेयर हो रही है और वर्तमान में उससे कौन-सा क्लाइंट जुड़ा हुआ है।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>📡 टनल व नेटवर्क हेल्थ</h4>
+                    <p>क्लाउड टनल की कनेक्टिविटी, लेटेंसी और हार्टबीट सिग्नल की स्थिति की जांच करें।</p>
+                </div>
+                <div class="feature-card">
+                    <h4>🚀 सॉफ्टवेयर वर्ज़न मैनेजर</h4>
+                    <p>एडमिन यहाँ से नए सॉफ्टवेयर वर्ज़न, रिलीज़ नोट्स और अपडेट पैकेज जारी (Publish) कर सकते हैं।</p>
+                </div>
+            </div>
+
+            <div class="screenshot-box avoid-break">
+                <div class="screenshot-icon">📊</div>
+                <div class="screenshot-title">[यहाँ स्क्रीनशॉट: Web Dashboard - कंप्यूटरों की सूची, Online/Offline बैज और डिवाइस स्टेटस]</div>
+                <div class="screenshot-desc">पोर्टल को मोबाइल फोन या किसी भी सिस्टम से लॉग इन करके देखा जा सकता है।</div>
+                <span class="screenshot-tag">Screenshot 8.1</span>
+            </div>
+        </article>
+
+        <!-- SECTION 9: समस्याएं और समाधान -->
+        <article id="sec9" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">🔧</div>
+                <h2 class="section-title">9. सामान्य समस्याएं और समाधान (Troubleshooting Guide)</h2>
+            </div>
+
+            <p>यदि सॉफ्टवेयर का उपयोग करते समय आपको किसी भी प्रकार की कठिनाई आती है, तो नीचे दी गई तालिका में समाधान देखें:</p>
+
+            <div class="manual-table-wrap">
+                <table class="manual-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">समस्या (Problem)</th>
+                            <th style="width: 30%;">संभावित कारण (Cause)</th>
+                            <th style="width: 45%;">समाधान (Solution)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>USB डिवाइस सूची में दिखाई नहीं दे रही</strong></td>
+                            <td>
+                                1. डिवाइस ठीक से प्लग नहीं है।<br>
+                                2. सर्वर ड्राइवर <code>usbipd-win</code> इंस्टॉल नहीं है या सर्विस रुकी है।
+                            </td>
+                            <td>
+                                1. USB केबल को निकाल कर दोबारा किसी दूसरे USB पोर्ट में लगाएं।<br>
+                                2. BhavyaUSBIP सेटअप दोबारा चलाएं और Admin परमिशन दें ताकि ड्राइवर रिस्टोर हो सके।<br>
+                                3. ऐप में "Refresh" बटन दबाएं।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>क्लाइंट में "Connect" / "Attach" नहीं हो रहा</strong></td>
+                            <td>
+                                1. इंटरनेट कनेक्शन बंद या अस्थिर है।<br>
+                                2. सर्वर पीसी ऑफलाइन हो गया है।<br>
+                                3. डिवाइस पहले से किसी अन्य द्वारा उपयोग में है।
+                            </td>
+                            <td>
+                                1. दोनों कंप्यूटरों का इंटरनेट चालू है या नहीं जांचें।<br>
+                                2. सुनिश्चित करें कि सर्वर पीसी पर हरा "Online" बैज दिख रहा हो।<br>
+                                3. यदि डिवाइस बिजी है, तो उसे सर्वर पर 'Stop Sharing' कर दोबारा 'Share' करें।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>UAC पॉपअप (Admin Prompt) नहीं आया</strong></td>
+                            <td>
+                                विंडोज में सामान्य यूजर अकाउंट से ऐप चलाया गया है जिसके पास राइट्स नहीं हैं।
+                            </td>
+                            <td>
+                                ऐप आइकॉन पर <strong>Right-click ➔ Run as administrator</strong> चुनें। आवश्यक होने पर सिस्टम एडमिन पासवर्ड दर्ज करें।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>ऐप खुलते ही बार-बार बंद (Crash) हो जाता है</strong></td>
+                            <td>
+                                Windows Defender Firewall या एंटीवायरस ऐप की मुख्य फ़ाइलों को ब्लॉक कर रहा है।
+                            </td>
+                            <td>
+                                Windows Firewall सेटिंग्स में जाएं और <code>C:\Program Files\BhavyaUSBIP\BhavyaUSBIP.exe</code> को <em>Allowed Apps</em> की सूची में जोड़ें।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>लॉगिन नहीं हो रहा (Invalid Password)</strong></td>
+                            <td>
+                                गलत पासवर्ड या गलत ईमेल स्पेलिंग टाइप की गई है।
+                            </td>
+                            <td>
+                                1. ध्यान दें कि Caps Lock ऑन न हो।<br>
+                                2. यदि नया कंप्यूटर है तो सुनिश्चित करें कि वही ईमेल और पासवर्ड डाला जा रहा है।<br>
+                                3. एडमिन से संपर्क करके पासवर्ड रीसेट करवाएं।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tunnel Address "Starting..." पर अटका रहता है</strong></td>
+                            <td>
+                                DNS ब्लॉक या नेटवर्क फ़िल्टर के कारण Cloudflare टनल स्थापित नहीं हो पा रही है।
+                            </td>
+                            <td>
+                                1. अपना इंटरनेट मॉडेम/राउटर रीस्टार्ट करें।<br>
+                                2. अपने सिस्टम में Cloudflare DNS (<code>1.1.1.1</code>) या Google DNS (<code>8.8.8.8</code>) सेट करें।<br>
+                                3. यदि ऑफिस नेटवर्क है तो सुनिश्चित करें कि आउटगोइंग पोर्ट्स ब्लॉक न हों।
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>डिवाइस कनेक्ट हो गई पर Windows में काम नहीं कर रही</strong></td>
+                            <td>
+                                क्लाइंट पीसी पर उस डिवाइस का मूल हार्डवेयर ड्राइवर (Driver) इंस्टॉल नहीं है।
+                            </td>
+                            <td>
+                                भले ही USB ओवर इंटरनेट काम कर रहा हो, उस डिवाइस के निर्माता (Manufacturer) का ड्राइवर (जैसे प्रिंटर ड्राइवर या डोंगल ड्राइवर) क्लाइंट पीसी में भी एक बार इंस्टॉल होना जरूरी है।
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <!-- SECTION 10: महत्वपूर्ण सुझाव -->
+        <article id="sec10" class="section-block page-break">
+            <div class="section-header">
+                <div class="section-icon">💡</div>
+                <h2 class="section-title">10. महत्वपूर्ण सुझाव और सर्वोत्तम प्रथाएं (Best Practices & Tips)</h2>
+            </div>
+
+            <p>BhavyaUSBIP v5.2 का अधिकतम लाभ उठाने और बिना किसी रुकावट के कार्य करने के लिए निम्नलिखित सुझावों का पालन अवश्य करें:</p>
+
+            <div class="steps-container">
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">1</div>
+                    <div class="step-body">
+                        <div class="step-title">हमेशा Administrator मोड में ही सॉफ्टवेयर चलाएं</div>
+                        <p>
+                            USB पोर्ट्स और ड्राइवरों को नियंत्रित करने के लिए विंडोज सुरक्षा नियम एडमिनिस्ट्रेटर परमिशन की मांग करते हैं। आप डेस्कटॉप शॉर्टकट के <em>Properties ➔ Compatibility ➔ "Run this program as an administrator"</em> पर टिक करके इसे स्थायी रूप से सेट कर सकते हैं।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">2</div>
+                    <div class="step-body">
+                        <div class="step-title">स्थिर और कम लेटेंसी (Low Ping) वाला इंटरनेट रखें</div>
+                        <p>
+                            USB संचार में समय सीमा (Timeouts) बहुत संवेदनशील होती है। मोबाइल हॉटस्पॉट के स्थान पर स्थिर ब्रॉडबैंड, वाई-फाई या लैन केबल (Ethernet) का उपयोग करें ताकि डोंगल या स्कैनर में डेटा ड्रॉप न हो।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">3</div>
+                    <div class="step-body">
+                        <div class="step-title">एक साथ एक ही डिवाइस का उपयोग करें</div>
+                        <p>
+                            यदि आपके सर्वर पर कई डिवाइसें लगी हैं, तो केवल उसी डिवाइस को शेयर करें जिसकी तुरंत आवश्यकता है। अनावश्यक सभी डिवाइसों को शेयर करने से नेटवर्क बैंडविड्थ खर्च होती है।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">4</div>
+                    <div class="step-body">
+                        <div class="step-title">इस्तेमाल के बाद हमेशा 'Detach' व 'Unshare' करें</div>
+                        <p>
+                            जब क्लाइंट कंप्यूटर पर आपका काम पूरा हो जाए, तो हमेशा <strong>"Detach"</strong> बटन दबाएं। इससे डिवाइस तुरंत फ्री होकर दोबारा सर्वर या दूसरे उपयोगकर्ता के लिए तैयार हो जाती है।
+                        </p>
+                    </div>
+                </div>
+
+                <div class="step-item avoid-break">
+                    <div class="step-badge">5</div>
+                    <div class="step-body">
+                        <div class="step-title">कंप्यूटर स्लीप मोड (Sleep Mode) बंद रखें</div>
+                        <p>
+                            जिस सर्वर पीसी से USB डिवाइस शेयर की गई है, उसकी Windows Power & Sleep सेटिंग्स में जाकर <em>"Sleep: Never"</em> सेट करें। यदि कंप्यूटर स्लीप में चला जाएगा, तो यूएसबी पोर्ट की पावर बंद हो जाएगी और क्लाइंट का कनेक्शन कट जाएगा।
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Support Box -->
+            <div class="callout callout-info avoid-break" style="margin-top: 30px;">
+                <div class="callout-icon">📞</div>
+                <div class="callout-content">
+                    <strong>तकनीकी सहायता एवं संपर्क (Support Information):</strong>
+                    <div style="margin-top: 6px;">
+                        यदि आपको किसी विशेष हार्डवेयर या नेटवर्क वातावरण में सहायता की आवश्यकता है, तो हमारी टेक्निकल टीम से संपर्क करें:<br>
+                        • <strong>डेवलपर:</strong> प्रवीण वर्मा (Pravin Verma)<br>
+                        • <strong>कंपनी:</strong> Bhavya Solutions<br>
+                        • <strong>वेबसाइट / पोर्टल:</strong> <a href="https://usbip-c0060.web.app" target="_blank" style="color: #1e40af; text-decoration: underline;">https://usbip-c0060.web.app</a><br>
+                        • <strong>ईमेल सपोर्ट:</strong> पोर्टल पर सपोर्ट सेक्शन में टिकट दर्ज करें।
+                    </div>
+                </div>
+            </div>
+
+        </article>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="manual-footer">
+        <div>
+            <strong>BhavyaUSBIP v5.6.0</strong> &nbsp;|&nbsp; 
+            <span>सर्वाधिकार सुरक्षित &copy; 2024–2026 Bhavya Solutions</span>
+        </div>
+        <div>
+            <span>डेवलपर: <strong>प्रवीण वर्मा (Pravin Verma)</strong></span>
+            &nbsp;•&nbsp;
+            <a href="https://usbip-c0060.web.app" target="_blank">usbip-c0060.web.app</a>
+        </div>
+    </footer>
+
+    <!-- Print Footer for Ctrl+P -->
+    <div class="print-page-footer">
+        BhavyaUSBIP v5.6.0 | Bhavya Solutions | Pravin Verma | https://usbip-c0060.web.app
+    </div>
+
+</div>
+
+</body>
+</html>
