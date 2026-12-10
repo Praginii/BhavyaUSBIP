@@ -38,7 +38,7 @@ dependencies:
   cloud_firestore: ^6.4.1
   firebase_auth: ^6.5.1
   google_sign_in: ^7.2.0
-  firebase_database: ^12.4.1
+  firebase_database: ^12.6.1
   http: ^1.2.2
 
 dev_dependencies:
