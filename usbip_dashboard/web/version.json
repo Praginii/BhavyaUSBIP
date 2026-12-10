@@ -1,5 +1,5 @@
 {
-    "download_url": "https://usbip-c0060.web.app/downloads/BhavyaUSBIP_Setup_v5.6.0.exe",
+    "download_url": "https://github.com/pravinverma4/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe",
     "version": "5.6.0",
     "notes": "v5.6.0: BhavyaWire Custom Engine (UsbDk Low Latency) default, Live USB Hot-Plug & SSE Sync, Clear Device Names & Categories, Offline Full Setup."
 }

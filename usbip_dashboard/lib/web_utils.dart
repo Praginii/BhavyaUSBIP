@@ -57,8 +57,8 @@ class WebUtils {
     } catch (_) {}
     return {
       'version': '5.6.0',
-      'download_url': 'downloads/BhavyaUSBIP_Setup_v5.6.0.exe',
-      'raw_url': 'https://usbip-c0060.web.app/downloads/BhavyaUSBIP_Setup_v5.6.0.exe',
+      'download_url': 'https://github.com/pravinverma4/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe',
+      'raw_url': 'https://github.com/pravinverma4/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe',
       'notes': 'v5.6.0: BhavyaWire Custom Engine (UsbDk Low Latency) + Live USB Sync',
     };
   }
