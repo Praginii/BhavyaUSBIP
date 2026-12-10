@@ -3,8 +3,9 @@
 Remote USB sharing over **LAN & Internet** for Windows with real-time device sync, Cloudflare Tunneling, and a Web Control Dashboard.
 
 - **Latest Release (`v5.6.0`):** [Download BhavyaUSBIP_Setup_v5.6.0.exe](https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe) ([Release Notes](https://github.com/Praginii/BhavyaUSBIP/releases/tag/v5.6.0))
-- **Web Dashboard:** https://usbip-c0060.web.app
+- **Web Dashboard:** https://usbip-c0060.web.app (Mirror: https://praginii.github.io/BhavyaUSBIP/)
 - **User Manual (Hindi):** https://usbip-c0060.web.app/manual.html
+- **Security Policy:** [SECURITY.md](SECURITY.md)
 
 ---
 
