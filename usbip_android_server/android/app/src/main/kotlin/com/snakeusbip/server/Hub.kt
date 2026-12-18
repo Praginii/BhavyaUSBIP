@@ -236,7 +236,7 @@ object Hub {
         } catch (_: Exception) {
             message = "Sync interrupted. Retrying…"
         }
-        if (SystemClock.elapsedRealtime() - lastSuccess > 60000) {
+        if (internet && SystemClock.elapsedRealtime() - lastSuccess > 60000) {
             message = "Firebase unavailable. Sharing stopped."
             s.stopSelf()
             return
