@@ -3533,9 +3533,6 @@ class BhavyaApp(ctk.CTk):
                             # Extra guard: never auto-mount if user has not explicitly opted in
                             if not getattr(self, 'cli_auto_mount', False):
                                 break
-                            d_allowed = dev.get("allowed_client_id", "")
-                            if d_allowed and d_allowed != self._my_client_id:
-                                continue
                             if d_status == "available" and not d_attached and not d_cmd and d_akey not in self.cli_attached and d_akey not in self._user_released:
                                 clog.info(f"⚡ Auto-Mounting (user-enabled): {dev.get('name', 'Device')} ({b_id})")
                                 self._send_cmd(dev, comp_id, "connect")
@@ -3547,10 +3544,10 @@ class BhavyaApp(ctk.CTk):
 
                         target = dev.get("target_client_id","")
                         holder = dev.get("attached_client_id","")
-                        allowed = dev.get("allowed_client_id","")
                         my_id  = self._my_client_id
-                        # Only the PC a command is ADDRESSED to (and allowed by Android host) may act on it.
-                        mine = (target == my_id) and (not allowed or allowed == my_id)
+                        # Only the PC a command is ADDRESSED to may act on it. Untargeted commands are
+                        # ignored, so several PCs can never race for (or steal) one device.
+                        mine = (target == my_id)
 
                         # ✅ FIX: Stale command guard — ignore commands that were issued BEFORE
                         # this client session started. This prevents old Firebase records from
@@ -3667,8 +3664,7 @@ class BhavyaApp(ctk.CTk):
 
         state_str = (str(online)+str(comp_id)+str(name)
                      +str(sorted([{"id":d.get("_id"),"name":d.get("name"),"cat":d.get("category"),"status":d.get("status"),"cmd":d.get("command_status"),"c":d.get("command"),
-                                   "t":d.get("target_client_id"),"a":d.get("attached_client_id"),
-                                   "disp":d.get("display_bus_id",""),"allow":d.get("allowed_client_id",""),"allow_n":d.get("allowed_client_name","")} for d in devices],key=lambda x:str(x.get("id"))))
+                                   "t":d.get("target_client_id"),"a":d.get("attached_client_id")} for d in devices],key=lambda x:str(x.get("id"))))
                      +str(sorted(self.cli_attached))+str(sorted((k,v.get("state")) for k,v in self._conn.items()))
                      +str(sorted([{"id":d.get("instance_id"),"status":d.get("status")} for d in local_devs],key=lambda x:str(x.get("id")))))
 
@@ -3690,38 +3686,32 @@ class BhavyaApp(ctk.CTk):
         for dev in devices: self._make_device_card(dev,comp_id)
 
     def _make_device_card(self, dev, comp_id):
-        bus_id=dev.get("bus_id",""); disp_bus=dev.get("display_bus_id") or bus_id
-        status=dev.get("status","available")
+        bus_id=dev.get("bus_id",""); status=dev.get("status","available")
         cmd_status=dev.get("command_status","done"); name=dev.get("name","USB Device")
         vid_pid=dev.get("vid_pid",""); is_pending=(cmd_status=="pending")
         my_id=self._my_client_id; akey=f"{comp_id}:{bus_id}"
         attached_by=dev.get("attached_client_id","")
-        allowed_id=dev.get("allowed_client_id",""); allowed_name=dev.get("allowed_client_name","")
-        restricted_other=bool(allowed_id and allowed_id != my_id)
         reconnecting=(self._conn.get(akey,{}).get("state")=="reconnecting")
         mine=(akey in self.cli_attached) or (status=="in_use" and attached_by==my_id) or reconnecting
         connecting=(not mine) and dev.get("command")=="connect" and dev.get("target_client_id","")==my_id \
-                   and cmd_status in ("pending","done") and not restricted_other
+                   and cmd_status in ("pending","done")
         failed=(cmd_status=="error")
         busy_other=(status=="in_use") and not mine and not connecting and not failed \
                    and (attached_by or dev.get("target_client_id","")) != my_id
         who=attached_by or dev.get("target_client_id","")
         is_conn=mine; is_pending=is_pending or connecting
 
-        if reconnecting:      badge,kind,border="Reconnecting","warning",YELLOW
-        elif is_pending:      badge,kind,border="Processing","warning",YELLOW
-        elif mine:            badge,kind,border="Connected","success",GREEN
-        elif restricted_other:badge,kind,border=(f"For {allowed_name[:12]}" if allowed_name else "Restricted"),"neutral",None
-        elif failed:          badge,kind,border="Failed","danger",RED
-        elif busy_other:      badge,kind,border=(f"In use by {who[:12]}" if who else "In use"),"warning",None
+        if reconnecting:  badge,kind,border="Reconnecting","warning",YELLOW
+        elif is_pending:  badge,kind,border="Processing","warning",YELLOW
+        elif mine:        badge,kind,border="Connected","success",GREEN
+        elif failed:      badge,kind,border="Failed","danger",RED
+        elif busy_other:  badge,kind,border=(f"In use by {who[:12]}" if who else "In use"),"warning",None
         elif status=="shared": badge,kind,border="Shared","info",None
-        else:                 badge,kind,border="Available","neutral",None
+        else:             badge,kind,border="Available","neutral",None
 
         def _send(cmd): return lambda d=dev,c=comp_id: self._send_cmd(d,c,cmd)
 
-        if restricted_other:
-            actions=[dict(text="Restricted",kind="secondary",disabled=True,cmd=lambda: None)]
-        elif busy_other:
+        if busy_other:
             actions=[dict(text="In use",kind="secondary",disabled=True,cmd=lambda: None)]
         elif is_conn:
             actions=[dict(text="Disconnect",kind="danger",disabled=(is_pending and not reconnecting),
@@ -3731,7 +3721,7 @@ class BhavyaApp(ctk.CTk):
             actions=[dict(text="Connect",kind="success",icon="plug",disabled=is_pending,cmd=_send("connect"))]
 
         more=[]
-        if not is_conn and not busy_other and not restricted_other:
+        if not is_conn and not busy_other:
             if status=="shared": more.append(dict(text="Enable on server",kind="secondary",disabled=is_pending,cmd=_send("enable_on_server")))
             else:                more.append(dict(text="Disable on server",kind="warn",disabled=is_pending,cmd=_send("disable_on_server")))
 
@@ -3756,7 +3746,7 @@ class BhavyaApp(ctk.CTk):
                 more.append(dict(text="Enable local copy",kind="success",cmd=_toggle_local))
 
         cat = dev.get("category","")
-        cli_sub = f"{cat}   •   Bus {disp_bus}   •   {vid_pid}" if cat else f"Bus {disp_bus}   •   {vid_pid}"
+        cli_sub = f"{cat}   •   Bus {bus_id}   •   {vid_pid}" if cat else f"Bus {bus_id}   •   {vid_pid}"
         self._build_device_card(self._cli_dev_scroll,name,cli_sub,
                                 device_icon_name(f"{name} {cat}"),badge,kind,actions,more,border=border)
 
@@ -3767,10 +3757,6 @@ class BhavyaApp(ctk.CTk):
         clog = logging.getLogger("Client")
         name = dev.get("name","Device")
         my_id = self._my_client_id
-        allowed_id = dev.get("allowed_client_id", "")
-        if cmd == "connect" and allowed_id and allowed_id != my_id:
-            self.show_toast("This device is reserved for another Windows PC.", "warning")
-            return
 
         # If server uses VH engine, point VH client at the tunnel/LAN hub
         if cmd == "connect" and comp_obj.get("engine") == "virtualhere" and hasattr(self, 'vh_engine'):
@@ -3788,10 +3774,8 @@ class BhavyaApp(ctk.CTk):
                 # ✅ CLIENT-INITIATED CONNECT: Try to attach directly without waiting for server round-trip.
                 # Server device must already be shared/bound. If not, server listener will bind first
                 # and then the poll-loop will attach on next cycle.
-                # Only attempt direct attach immediately if server already marks device "shared"
-                # (skip 20s attach timeout when paused/"available" so server unpauses/binds via Firebase first).
                 self._user_released.pop(akey, None); self._conn.pop(akey, None)
-                if host and bus_id and dev.get("status") == "shared":
+                if host and bus_id:
                     clog.info(f"🔌 Client-connect: attaching {name} via {host} ({comp_obj.get('engine', 'usbip')})")
                     ok = cli_usb.attach(host, bus_id, engine=comp_obj.get("engine", "usbip"))
                     if ok:
@@ -3808,7 +3792,6 @@ class BhavyaApp(ctk.CTk):
                             cli_db.update(f"computers/{comp_id}/usb_devices", dev_id, {
                                 "command": "none", "command_status": "done",
                                 "target_client_id": my_id, "attached_client_id": my_id,
-                                "status": "in_use",
                                 "command_issued_at_ms": {".sv": "timestamp"}
                             })
                         except Exception: pass

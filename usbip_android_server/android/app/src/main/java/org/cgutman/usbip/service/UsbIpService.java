@@ -617,8 +617,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				else {
 					System.err.println("Unsupported endpoint type: "+selectedEndpoint.getType());
 					context.activeMessages.remove(msg);
-					reply.actualLength = 0;
-					sendReply(s, reply, -95); // -EOPNOTSUPP
+					server.killClient(s);
 				}
 			}
 		});

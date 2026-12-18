@@ -1,9 +1,9 @@
 {
     "download_url": "https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe",
     "version": "5.6.1",
-    "sha256": "64d123388fbba45cc5aa32fd51b35072e0cb0ec9ad12825d180beca3201f1310",
+    "sha256": "0a0a9700b8383ffd986e95cb8f3fc1cd2d14c73ec32cc072ba2f029709730445",
     "android_version": "1.1.2",
     "android_download_url": "https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP-Android-1.1.2.apk",
-    "android_sha256": "6d193200134e868d3fd9a20ab3b91301abda6678b6aef8591fca900612303131",
+    "android_sha256": "f8cb530f5c4f477997a2f031cdd1f3e3585e2d0044b7cbe7bf9bf14ffe53b41d",
     "notes": "v5.6.1: BhavyaWire Custom Engine (UsbDk Low Latency) default, verified USB/IP VHCI import, Android USB Host Server (1.1.2), and Dashboard target PC selector."
 }

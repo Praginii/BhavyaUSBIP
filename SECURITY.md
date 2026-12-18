@@ -12,9 +12,9 @@
 Official installers and Android APKs are distributed exclusively through [GitHub Releases](https://github.com/Praginii/BhavyaUSBIP/releases) and verified by SHA-256 checksums:
 
 - **Windows v5.6.1 (`BhavyaUSBIP_Setup_v5.6.1.exe`):**
-  `64d123388fbba45cc5aa32fd51b35072e0cb0ec9ad12825d180beca3201f1310`
+  `0a0a9700b8383ffd986e95cb8f3fc1cd2d14c73ec32cc072ba2f029709730445`
 - **Android USB Host Server v1.1.2 (`BhavyaUSBIP-Android-1.1.2.apk`):**
-  `6d193200134e868d3fd9a20ab3b91301abda6678b6aef8591fca900612303131`
+  `f8cb530f5c4f477997a2f031cdd1f3e3585e2d0044b7cbe7bf9bf14ffe53b41d`
 - **Windows v5.6.0 (`BhavyaUSBIP_Setup_v5.6.0.exe`):**
   `e0eb6a02d545d36656fdd4f2c0bbab66036c91ea31c8e964f2672524709e85e5`
 
