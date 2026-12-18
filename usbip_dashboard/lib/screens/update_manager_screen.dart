@@ -112,7 +112,7 @@ class _UpdateManagerScreenState extends State<UpdateManagerScreen>
         final data = json.decode(r.body);
         if (mounted) {
           setState(() {
-            _liveVersion = data['version']?.toString() ?? '5.6.1';
+            _liveVersion = data['version']?.toString() ?? '5.6.2';
             _liveUrl     = data['download_url']?.toString() ?? '';
             _liveNotes   = data['notes']?.toString() ?? '';
             _loading     = false;

@@ -1,6 +1,6 @@
 import hashlib
 """
-BhavyaUSBIP v5.6.1  —  single-file + BhavyaWire Default + Live Sync edition
+BhavyaUSBIP v5.6.2  —  single-file + BhavyaWire Default + Android PC Relay edition
 =========================================
 USB over Internet - Combined Server & Client Application
 Developer: PRAVIN VERMA
@@ -44,6 +44,7 @@ import pystray
 
 from bhavya_engine import (
     BHAVYAWIRE_PORT,
+    AndroidRelayBridge,
     BhavyaUsbManager,
     BhavyaWireTunnelBridge,
     get_last_usbdk_error,
@@ -1149,7 +1150,8 @@ class UsbipClient:
             s.bind(("127.0.0.1", 0))
             return s.getsockname()[1]
 
-    def attach(self, host, bus_id, engine="usbip"):
+    def attach(self, host, bus_id, engine="usbip",
+               relay_peer_id="", relay_token="", relay_port=BHAVYAWIRE_PORT):
         usbip_cmd = get_usbip_path()
         if not usbip_cmd:
             _cli_log.warning("⚠️ usbip client not found! Auto-installing...")
@@ -1169,7 +1171,22 @@ class UsbipClient:
 
         cf_proc = None
         bw_bridge = None
-        if engine == "bhavyawire":
+        if engine == "android_relay":
+            if not relay_peer_id or not relay_token:
+                _cli_log.error("❌ Android relay peer credentials missing")
+                return False
+            bw_bridge = AndroidRelayBridge(
+                remote_host=host,
+                peer_id=relay_peer_id,
+                secret=relay_token,
+                remote_port=int(relay_port or BHAVYAWIRE_PORT),
+                cf_path=ensure_cloudflared() or "",
+            )
+            if not bw_bridge.start():
+                _cli_log.error(f"❌ Android relay bridge could not reach {host or 'PC tunnel'}")
+                return False
+            host_to_connect, attach_port = "127.0.0.1", bw_bridge.local_port
+        elif engine == "bhavyawire":
             bw_bridge = BhavyaWireTunnelBridge(
                 remote_host=host,
                 remote_port=BHAVYAWIRE_PORT,
@@ -1468,7 +1485,7 @@ ServerFirestore = ClientFirestore = RtdbClient
 # 5. GUI APPLICATION
 # ══════════════════════════════════════════════════════════════════════════════
 APP_NAME  = "BhavyaUSBIP"
-VERSION   = "5.6.1"
+VERSION   = "5.6.2"
 DEVELOPER = "PRAVIN VERMA"
 WEB_URL   = "https://usbip-c0060.web.app"
 GITHUB_REPO_URL   = "https://github.com/Praginii/BhavyaUSBIP"
@@ -2155,13 +2172,28 @@ class BhavyaApp(ctk.CTk):
         otherwise use the internet tunnel."""
         cid = comp.get("_id", ""); ip = comp.get("local_ip", "") or ""; tun = comp.get("tunnel_address", "") or ""
         engine = comp.get("engine", "usbip")
-        chk_port = BHAVYAWIRE_PORT if engine == "bhavyawire" else (7575 if engine == "virtualhere" else 3240)
-        sig = (ip, tun, engine); now = time.time()
+        chk_port = (BHAVYAWIRE_PORT if engine in ("bhavyawire", "android_relay")
+                    else (7575 if engine == "virtualhere" else 3240))
+        relay_pc = comp.get("relay_pc_id", "") or ""
+        sig = (ip, tun, engine, relay_pc); now = time.time()
         c = self._host_cache.get(cid)
         if c and c[2] == sig and now - c[0] < 60: return c[1]
-        host = ip if self._lan_port_open(ip, port=chk_port) else (tun or ip)
+        if engine == "android_relay" and relay_pc and relay_pc == getattr(self, "srv_comp_id", "") and self.srv_running:
+            host = "127.0.0.1"
+        else:
+            host = ip if self._lan_port_open(ip, port=chk_port) else (tun or ip)
         self._host_cache[cid] = (now, host, sig)
         return host
+
+    def _attach_for_comp(self, host, bus_id, comp):
+        comp = comp or {}
+        return self.cli_usb.attach(
+            host, bus_id,
+            engine=comp.get("engine", "usbip"),
+            relay_peer_id=comp.get("relay_peer_id", "") or "",
+            relay_token=comp.get("relay_token", "") or "",
+            relay_port=comp.get("relay_port", BHAVYAWIRE_PORT) or BHAVYAWIRE_PORT,
+        )
 
     def _hist_cli(self, text):
         entry = f"[{time.strftime('%H:%M:%S')}] {text}"
@@ -2223,7 +2255,7 @@ class BhavyaApp(ctk.CTk):
         cli_usb.detach(bus_id, host_used)                            # clear the dead tunnel / stale port
         self._host_cache.pop(comp_id, None)                          # re-check LAN vs tunnel
         host = self._pick_host(comp)
-        ok = alive() and cli_usb.attach(host, bus_id, engine=comp.get("engine", "usbip"))
+        ok = alive() and self._attach_for_comp(host, bus_id, comp)
         if ok:
             self.cli_attached[akey] = host
             st.clear(); st.update(state="ok", fails=0, since=time.time(), probe_at=0)
@@ -3563,7 +3595,7 @@ class BhavyaApp(ctk.CTk):
                             elif bus_id and akey not in self.cli_attached and alive():
                                 clog.info(f"🔌 Connecting: {name} via {host}")
                                 self._user_released.pop(akey, None); self._conn.pop(akey, None)
-                                if cli_usb.attach(host, bus_id, engine=comp.get("engine", "usbip")):
+                                if self._attach_for_comp(host, bus_id, comp):
                                     self.cli_attached[akey] = host
                                     self._conn[akey] = {"state": "ok", "since": time.time(), "fails": 0}
                                     ts = time.strftime("%H:%M:%S")
@@ -3777,7 +3809,7 @@ class BhavyaApp(ctk.CTk):
                 self._user_released.pop(akey, None); self._conn.pop(akey, None)
                 if host and bus_id:
                     clog.info(f"🔌 Client-connect: attaching {name} via {host} ({comp_obj.get('engine', 'usbip')})")
-                    ok = cli_usb.attach(host, bus_id, engine=comp_obj.get("engine", "usbip"))
+                    ok = self._attach_for_comp(host, bus_id, comp_obj)
                     if ok:
                         self.cli_attached[akey] = host
                         self._conn[akey] = {"state": "ok", "since": time.time(), "fails": 0}

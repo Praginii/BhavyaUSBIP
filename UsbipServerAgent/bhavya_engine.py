@@ -12,6 +12,8 @@ Zero driver-replacement needed on the Server PC (UsbDk hooks cleanly and restore
 from __future__ import annotations
 
 import ctypes as ct
+import hmac
+import json
 import logging
 import os
 import queue
@@ -45,6 +47,13 @@ BW_URB_UNLINK_RET = 0x08
 BW_PING          = 0x09
 BW_PONG          = 0x0A
 BW_DETACH        = 0x0B
+BW_REV_REGISTER    = 0x0C
+BW_REV_REG_ACK     = 0x0D
+BW_REV_CONNECT     = 0x0E
+BW_REV_CONNECT_ACK = 0x0F
+BW_REV_OPEN        = 0x10
+BW_REV_DATA        = 0x11
+BW_REV_CLOSE       = 0x12
 
 BW_FLAG_ZLIB     = 0x01
 _BW_HDR_STRUCT   = struct.Struct(">2sBB I")   # magic(2), msg_type(1), flags(1), length(4)
@@ -1537,6 +1546,8 @@ class BhavyaUsbManager:
         self._srv_sock: socket.socket | None = None
         self._running = False
         self._ev_thread: threading.Thread | None = None
+        self._rev_lock = threading.Lock()
+        self._rev_peers: dict[str, _RevPeerSession] = {}
         self._init_libusb()
 
     def _init_libusb(self):
@@ -1615,6 +1626,11 @@ class BhavyaUsbManager:
             except Exception:
                 pass
             self._srv_sock = None
+        with self._rev_lock:
+            peers = list(self._rev_peers.values())
+            self._rev_peers.clear()
+        for p in peers:
+            p.close()
         self.unbind_all()
 
     def _event_loop(self):
@@ -1912,6 +1928,7 @@ class BhavyaUsbManager:
         active_bus_id = None
         active_sess: _ActiveUsbSession | None = None
         raw_dev_ptr = None
+        rev_peer: _RevPeerSession | None = None
 
         try:
             sock.settimeout(30.0)
@@ -1923,6 +1940,95 @@ class BhavyaUsbManager:
 
                 if msg_type == BW_PING:
                     send_bw_frame(sock, BW_PONG, payload, lock=send_lock, compress=False)
+
+                elif msg_type == BW_REV_REGISTER:
+                    try:
+                        reg = json.loads(payload.decode("utf-8"))
+                    except Exception:
+                        reg = {}
+                    peer_id = str(reg.get("peer_id", "")).strip()
+                    secret = str(reg.get("secret", "")).strip()
+                    if not peer_id or not secret:
+                        send_bw_frame(
+                            sock, BW_REV_REG_ACK,
+                            json.dumps({"ok": False, "error": "invalid_registration"}).encode("utf-8"),
+                            lock=send_lock, compress=False,
+                        )
+                        break
+                    rev_peer = _RevPeerSession(peer_id, secret, sock, send_lock)
+                    with self._rev_lock:
+                        old_peer = self._rev_peers.get(peer_id)
+                        self._rev_peers[peer_id] = rev_peer
+                    if old_peer and old_peer is not rev_peer:
+                        old_peer.close()
+                    sock.settimeout(45.0)
+                    send_bw_frame(
+                        sock, BW_REV_REG_ACK,
+                        json.dumps({"ok": True}).encode("utf-8"),
+                        lock=send_lock, compress=False,
+                    )
+                    _log.info(f"📱 Reverse relay peer registered: {peer_id} from {addr[0]}")
+
+                elif msg_type == BW_REV_DATA and rev_peer:
+                    if len(payload) >= 4:
+                        (chan_id,) = struct.unpack_from(">I", payload, 0)
+                        rev_peer.on_peer_data(chan_id, payload[4:])
+
+                elif msg_type == BW_REV_CLOSE and rev_peer:
+                    if len(payload) >= 4:
+                        (chan_id,) = struct.unpack_from(">I", payload, 0)
+                        rev_peer.on_peer_close(chan_id)
+
+                elif msg_type == BW_REV_CONNECT:
+                    try:
+                        req = json.loads(payload.decode("utf-8"))
+                    except Exception:
+                        req = {}
+                    peer_id = str(req.get("peer_id", "")).strip()
+                    secret = str(req.get("secret", "")).strip()
+                    probe = bool(req.get("probe", False))
+                    with self._rev_lock:
+                        target = self._rev_peers.get(peer_id)
+                    if not target or target.closed or not hmac.compare_digest(target.secret, secret):
+                        send_bw_frame(
+                            sock, BW_REV_CONNECT_ACK,
+                            json.dumps({"ok": False, "error": "peer_offline_or_unauthorized"}).encode("utf-8"),
+                            lock=send_lock, compress=False,
+                        )
+                        break
+                    if probe:
+                        send_bw_frame(
+                            sock, BW_REV_CONNECT_ACK,
+                            json.dumps({"ok": True}).encode("utf-8"),
+                            lock=send_lock, compress=False,
+                        )
+                        break
+                    chan_id = target.open_channel(sock)
+                    if chan_id is None:
+                        send_bw_frame(
+                            sock, BW_REV_CONNECT_ACK,
+                            json.dumps({"ok": False, "error": "channel_open_failed"}).encode("utf-8"),
+                            lock=send_lock, compress=False,
+                        )
+                        break
+                    if not send_bw_frame(
+                        sock, BW_REV_CONNECT_ACK,
+                        json.dumps({"ok": True}).encode("utf-8"),
+                        lock=send_lock, compress=False,
+                    ):
+                        target.close_channel(chan_id, notify_peer=True)
+                        break
+                    sock.settimeout(None)
+                    try:
+                        while self._running and not target.closed:
+                            chunk = sock.recv(65536)
+                            if not chunk:
+                                break
+                            if not target.send_data(chan_id, chunk):
+                                break
+                    finally:
+                        target.close_channel(chan_id, notify_peer=True)
+                    break
 
                 elif msg_type == BW_DEVLIST_REQ:
                     self.list_devices()
@@ -1993,6 +2099,12 @@ class BhavyaUsbManager:
                     # Unbind may have released this bus and allowed a new import.
                     if self._attached.get(active_bus_id) is active_sess:
                         self._attached.pop(active_bus_id, None)
+            if rev_peer:
+                with self._rev_lock:
+                    if self._rev_peers.get(rev_peer.peer_id) is rev_peer:
+                        self._rev_peers.pop(rev_peer.peer_id, None)
+                rev_peer.close()
+                _log.info(f"📱 Reverse relay peer disconnected: {rev_peer.peer_id}")
             try:
                 sock.close()
             except Exception:
@@ -2232,3 +2344,292 @@ class BhavyaWireTunnelBridge:
                     break
             else:
                 break
+
+
+class _RevPeerSession:
+    """Multiplexes reverse USB/IP client streams over one registered peer tunnel."""
+
+    def __init__(self, peer_id: str, secret: str, sock: socket.socket, send_lock: threading.Lock):
+        self.peer_id = peer_id
+        self.secret = secret
+        self.sock = sock
+        self.send_lock = send_lock
+        self.chan_lock = threading.Lock()
+        self.channels: dict[int, socket.socket] = {}
+        self.next_chan_id = 1
+        self.closed = False
+
+    def open_channel(self, client_sock: socket.socket) -> int | None:
+        with self.chan_lock:
+            if self.closed:
+                return None
+            chan_id = self.next_chan_id
+            self.next_chan_id += 1
+            self.channels[chan_id] = client_sock
+        if not send_bw_frame(self.sock, BW_REV_OPEN, struct.pack(">I", chan_id),
+                             lock=self.send_lock, compress=False):
+            with self.chan_lock:
+                self.channels.pop(chan_id, None)
+            return None
+        return chan_id
+
+    def send_data(self, chan_id: int, data: bytes) -> bool:
+        if self.closed:
+            return False
+        return send_bw_frame(self.sock, BW_REV_DATA, struct.pack(">I", chan_id) + data,
+                             lock=self.send_lock, compress=False)
+
+    def close_channel(self, chan_id: int, notify_peer: bool = True):
+        with self.chan_lock:
+            cli_sock = self.channels.pop(chan_id, None)
+        if cli_sock is not None:
+            try:
+                cli_sock.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
+            try:
+                cli_sock.close()
+            except Exception:
+                pass
+        if notify_peer and not self.closed:
+            send_bw_frame(self.sock, BW_REV_CLOSE, struct.pack(">I", chan_id),
+                          lock=self.send_lock, compress=False)
+
+    def on_peer_data(self, chan_id: int, data: bytes):
+        with self.chan_lock:
+            cli_sock = self.channels.get(chan_id)
+        if cli_sock is None:
+            return
+        try:
+            cli_sock.sendall(data)
+        except OSError:
+            self.close_channel(chan_id, notify_peer=True)
+
+    def on_peer_close(self, chan_id: int):
+        self.close_channel(chan_id, notify_peer=False)
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        with self.chan_lock:
+            socks = list(self.channels.values())
+            self.channels.clear()
+        for cli_sock in socks:
+            try:
+                cli_sock.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
+            try:
+                cli_sock.close()
+            except Exception:
+                pass
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except Exception:
+            pass
+        try:
+            self.sock.close()
+        except Exception:
+            pass
+
+
+class AndroidRelayBridge:
+    """
+    Client-side local USB/IP TCP bridge for Android devices connected via a PC's
+    BhavyaWire reverse relay. Presents 127.0.0.1:<local_port> to usbip.exe and
+    tunnels raw USB/IP traffic over BW_REV_CONNECT to BhavyaUsbManager.
+    """
+
+    def __init__(self, remote_host: str, peer_id: str, secret: str,
+                 remote_port: int = BHAVYAWIRE_PORT, cf_path: str = ""):
+        self.remote_host = remote_host.replace("https://", "").replace("http://", "").strip("/")
+        self.peer_id = peer_id
+        self.secret = secret
+        self.remote_port = remote_port
+        self.cf_path = cf_path
+        self.local_port = BhavyaWireTunnelBridge._free_port()
+        self._cf_proc: subprocess.Popen | None = None
+        self._cf_port: int | None = None
+        self._srv_sock: socket.socket | None = None
+        self._running = False
+        self._conns_lock = threading.Lock()
+        self._conns: set[socket.socket] = set()
+
+    def _ensure_cf_proxy(self) -> bool:
+        if "trycloudflare.com" not in self.remote_host:
+            return True
+        if self._cf_proc and self._cf_proc.poll() is None and self._cf_port:
+            return True
+        if not self.cf_path:
+            _log.error("cloudflared missing for remote Android relay tunnel")
+            return False
+        self._cf_port = BhavyaWireTunnelBridge._free_port()
+        self._cf_proc = subprocess.Popen(
+            [self.cf_path, "access", "tcp", "--hostname", self.remote_host,
+             "--url", f"localhost:{self._cf_port}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW,
+        )
+        for _ in range(24):
+            if self._cf_proc.poll() is not None:
+                return False
+            try:
+                with socket.create_connection(("127.0.0.1", self._cf_port), timeout=2):
+                    return True
+            except OSError:
+                time.sleep(0.4)
+        return False
+
+    def _open_remote_channel(self, probe: bool = False) -> socket.socket | None:
+        host, port = (
+            ("127.0.0.1", self._cf_port)
+            if "trycloudflare.com" in self.remote_host
+            else (self.remote_host, self.remote_port)
+        )
+        if not port:
+            return None
+        s: socket.socket | None = None
+        try:
+            s = socket.create_connection((host, port), timeout=8)
+            s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            req = json.dumps({"peer_id": self.peer_id, "secret": self.secret, "probe": probe}).encode("utf-8")
+            if not send_bw_frame(s, BW_REV_CONNECT, req, compress=False):
+                s.close()
+                return None
+            resp = recv_bw_frame(s)
+            if not resp or resp[0] != BW_REV_CONNECT_ACK:
+                s.close()
+                return None
+            ack = json.loads(resp[1].decode("utf-8"))
+            if not ack.get("ok"):
+                _log.error(f"Android relay rejected: {ack.get('error', 'unknown')}")
+                s.close()
+                return None
+            s.settimeout(None)
+            return s
+        except Exception as e:
+            _log.debug(f"Android relay channel connect error: {e}")
+            if s:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+            return None
+
+    def start(self) -> bool:
+        if not self._ensure_cf_proxy():
+            self.stop()
+            return False
+        probe_sock = self._open_remote_channel(probe=True)
+        if not probe_sock:
+            self.stop()
+            return False
+        try:
+            probe_sock.close()
+        except Exception:
+            pass
+        try:
+            srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            srv.bind(("127.0.0.1", self.local_port))
+            srv.listen(8)
+            srv.settimeout(1.0)
+            self._srv_sock = srv
+            self._running = True
+            threading.Thread(target=self._accept_loop, daemon=True, name="ar-cli-acc").start()
+            return True
+        except Exception as e:
+            _log.error(f"AndroidRelayBridge start failed: {e}")
+            self.stop()
+            return False
+
+    def alive(self) -> bool:
+        if not self._running or not self._srv_sock:
+            return False
+        if self._cf_proc and self._cf_proc.poll() is not None:
+            return False
+        return True
+
+    def stop(self):
+        self._running = False
+        if self._srv_sock:
+            try:
+                self._srv_sock.close()
+            except Exception:
+                pass
+            self._srv_sock = None
+        with self._conns_lock:
+            socks = list(self._conns)
+            self._conns.clear()
+        for s in socks:
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
+            try:
+                s.close()
+            except Exception:
+                pass
+        if self._cf_proc and self._cf_proc.poll() is None:
+            try:
+                self._cf_proc.kill()
+            except Exception:
+                pass
+            self._cf_proc = None
+
+    def _accept_loop(self):
+        while self._running and self._srv_sock:
+            try:
+                cli_sock, _ = self._srv_sock.accept()
+                cli_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                threading.Thread(
+                    target=self._bridge_conn, args=(cli_sock,), daemon=True, name="ar-cli-pipe"
+                ).start()
+            except TimeoutError:
+                continue
+            except OSError:
+                break
+
+    def _track(self, s: socket.socket):
+        with self._conns_lock:
+            self._conns.add(s)
+
+    def _untrack(self, s: socket.socket):
+        with self._conns_lock:
+            self._conns.discard(s)
+        try:
+            s.shutdown(socket.SHUT_RDWR)
+        except Exception:
+            pass
+        try:
+            s.close()
+        except Exception:
+            pass
+
+    def _bridge_conn(self, cli_sock: socket.socket):
+        self._track(cli_sock)
+        rem_sock = self._open_remote_channel(probe=False)
+        if not rem_sock:
+            self._untrack(cli_sock)
+            return
+        self._track(rem_sock)
+
+        def _pump(src: socket.socket, dst: socket.socket):
+            try:
+                while self._running:
+                    data = src.recv(65536)
+                    if not data:
+                        break
+                    dst.sendall(data)
+            except OSError:
+                pass
+            finally:
+                self._untrack(src)
+                self._untrack(dst)
+
+        t1 = threading.Thread(target=_pump, args=(cli_sock, rem_sock), daemon=True, name="ar-c2r")
+        t2 = threading.Thread(target=_pump, args=(rem_sock, cli_sock), daemon=True, name="ar-r2c")
+        t1.start()
+        t2.start()
+        t1.join()
+        t2.join()

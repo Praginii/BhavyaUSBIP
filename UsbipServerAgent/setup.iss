@@ -1,7 +1,7 @@
 [Setup]
 AppName=BhavyaUSBIP
-AppVersion=5.6.1
-AppVerName=BhavyaUSBIP 5.6.1
+AppVersion=5.6.2
+AppVerName=BhavyaUSBIP 5.6.2
 AppPublisher=Bhavya Solutions
 AppPublisherURL=https://usbip-c0060.web.app
 AppSupportURL=https://usbip-c0060.web.app
@@ -12,7 +12,7 @@ UninstallDisplayIcon={app}\BhavyaUSBIP.exe
 Compression=lzma2
 SolidCompression=yes
 OutputDir=Output
-OutputBaseFilename=BhavyaUSBIP_Setup_v5.6.1
+OutputBaseFilename=BhavyaUSBIP_Setup_v5.6.2
 SetupIconFile=app.ico
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=
@@ -23,16 +23,16 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 ShowLanguageDialog=no
 LanguageDetectionMethod=none
-VersionInfoVersion=5.6.1.0
+VersionInfoVersion=5.6.2.0
 VersionInfoCompany=Bhavya Solutions
 VersionInfoDescription=BhavyaUSBIP Setup
 VersionInfoCopyright=Copyright 2024 Pravin Verma
 VersionInfoProductName=BhavyaUSBIP
-VersionInfoProductVersion=5.6.1.0
+VersionInfoProductVersion=5.6.2.0
 
 [Files]
-Source: "dist\561\BhavyaUSBIP\BhavyaUSBIP.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "dist\561\BhavyaUSBIP\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\BhavyaUSBIP\BhavyaUSBIP.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\BhavyaUSBIP\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "cloudflared.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "cloudflared.exe"; DestDir: "{localappdata}\BhavyaUSBIP"; Flags: ignoreversion
 Source: "prereqs\usbipd-win.msi"; DestDir: "{app}\prereqs"; Flags: ignoreversion

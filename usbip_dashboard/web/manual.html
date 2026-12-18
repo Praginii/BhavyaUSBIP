@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BhavyaUSBIP v5.6.1 - संपूर्ण उपयोगकर्ता मार्गदर्शिका (User Manual)</title>
+    <title>BhavyaUSBIP v5.6.2 - संपूर्ण उपयोगकर्ता मार्गदर्शिका (User Manual)</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
 
@@ -726,9 +726,9 @@
                 <span>•</span>
                 <span>BHAVYA SOLUTIONS</span>
             </div>
-            <div class="app-version-pill">संस्करण v5.6.1 (BhavyaWire + Live Sync)</div>
+            <div class="app-version-pill">संस्करण v5.6.2 (BhavyaWire + Android PC Relay)</div>
         </div>
-        <h1 class="manual-title">BhavyaUSBIP v5.6.1 — उपयोगकर्ता मार्गदर्शिका</h1>
+        <h1 class="manual-title">BhavyaUSBIP v5.6.2 — उपयोगकर्ता मार्गदर्शिका</h1>
         <div class="manual-subtitle">इंटरनेट और नेटवर्क पर USB डिवाइस साझा (Share) एवं उपयोग (Connect) करने की संपूर्ण गाइड</div>
         
         <div class="header-meta">
@@ -813,7 +813,7 @@
 
             <h3>BhavyaUSBIP क्या है?</h3>
             <p>
-                <strong>BhavyaUSBIP v5.6.1</strong> एक अत्याधुनिक <em>"USB over Network / Internet"</em> सॉफ्टवेयर है, जिसमें अब हमारा अपना कस्टम <strong>BhavyaWire Engine (UsbDk Low Latency)</strong> डिफ़ॉल्ट रूप से शामिल है। यह आपको किसी एक कंप्यूटर में भौतिक (physically) रूप से लगी किसी भी USB डिवाइस (जैसे Mantra MFS110 / Morpho बायोमेट्रिक, डिजिटल डोंगल, प्रिंटर, स्कैनर, वेबकैम, पेनड्राइव, कार्ड रीडर आदि) को स्थानीय नेटवर्क (LAN) या दुनिया के किसी भी कोने में इंटरनेट के माध्यम से दूसरे कंप्यूटर के साथ साझा करने की सुविधा देता है।
+                <strong>BhavyaUSBIP v5.6.2</strong> एक अत्याधुनिक <em>"USB over Network / Internet"</em> सॉफ्टवेयर है, जिसमें अब हमारा अपना कस्टम <strong>BhavyaWire Engine (UsbDk Low Latency)</strong> डिफ़ॉल्ट रूप से शामिल है। यह आपको किसी एक कंप्यूटर में भौतिक (physically) रूप से लगी किसी भी USB डिवाइस (जैसे Mantra MFS110 / Morpho बायोमेट्रिक, डिजिटल डोंगल, प्रिंटर, स्कैनर, वेबकैम, पेनड्राइव, कार्ड रीडर आदि) को स्थानीय नेटवर्क (LAN) या दुनिया के किसी भी कोने में इंटरनेट के माध्यम से दूसरे कंप्यूटर के साथ साझा करने की सुविधा देता है।
             </p>
             <p>
                 जिस कंप्यूटर में USB डिवाइस लगाई जाती है, उसे <strong>सर्वर (Server)</strong> कहा जाता है और जो कंप्यूटर दूर बैठकर उस डिवाइस का उपयोग करता है, उसे <strong>क्लाइंट (Client)</strong> कहा जाता है। क्लाइंट कंप्यूटर पर यह USB डिवाइस बिल्कुल ऐसे काम करती है मानो वह सीधे उसी कंप्यूटर के USB पोर्ट में लगी हो!
@@ -822,7 +822,8 @@
             <div class="callout callout-info">
                 <div class="callout-icon">⚡</div>
                 <div class="callout-content">
-                    <strong>v5.6.1 नए मुख्य फीचर्स (BhavyaWire + Live Sync):</strong><br>
+                    <strong>v5.6.2 नए मुख्य फीचर्स (BhavyaWire + Android PC Relay):</strong><br>
+                    • <strong>Android PC-Tunnel Reverse Relay:</strong> Android USB Server अब बिना अलग Cloudflare DNS इंतज़ार के सीधे Windows PC के चल रहे टनल से कनेक्ट होता है।<br>
                     • <strong>BhavyaWire Custom Engine (Default):</strong> बिना मूल ड्राइवर बदले <code>UsbDk</code> फ़िल्टर से अल्ट्रा-लो लेटेंसी कैप्चर व <code>zlib</code> डेटा कंप्रेशन।<br>
                     • <strong>रियल-टाइम लाइव सिंक (Live Sync):</strong> USB प्लग/अनप्लग होते ही सर्वर व क्लाइंट पर 1 सेकंड के भीतर ऑटो अपडेट।<br>
                     • <strong>स्मार्ट डिवाइस नाम व कैटेगरी:</strong> हर डिवाइस का असली नाम व प्रकार (जैसे <em>Mantra_MFS110 • Biometric</em>, <em>Camera</em>, <em>Bluetooth</em>) स्वतः दिखता है।<br>
@@ -961,7 +962,7 @@
                 <h2 class="section-title">2. इंस्टॉलेशन (Installation Guide)</h2>
             </div>
 
-            <p>BhavyaUSBIP v5.6.1 को अपने कंप्यूटर में इंस्टॉल करना बेहद आसान और सुरक्षित है। यह एक <strong>100% Standalone Offline Setup</strong> है जिसमें सभी जरूरी ड्राइवर पहले से शामिल हैं:</p>
+            <p>BhavyaUSBIP v5.6.2 को अपने कंप्यूटर में इंस्टॉल करना बेहद आसान और सुरक्षित है। यह एक <strong>100% Standalone Offline Setup</strong> है जिसमें सभी जरूरी ड्राइवर पहले से शामिल हैं:</p>
 
             <div class="steps-container">
 
@@ -971,11 +972,11 @@
                     <div class="step-body">
                         <div class="step-title">सेटअप फ़ाइल प्राप्त करें</div>
                         <p>
-                            आधिकारिक स्रोत या वेब पोर्टल (<a href="https://usbip-c0060.web.app" target="_blank">usbip-c0060.web.app</a>) से <code>BhavyaUSBIP_Setup_v5.6.1.exe</code> फ़ाइल डाउनलोड करें।
+                            आधिकारिक स्रोत या वेब पोर्टल (<a href="https://usbip-c0060.web.app" target="_blank">usbip-c0060.web.app</a>) से <code>BhavyaUSBIP_Setup_v5.6.2.exe</code> फ़ाइल डाउनलोड करें।
                         </p>
                         <div class="screenshot-box">
                             <div class="screenshot-icon">📁</div>
-                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: डाउनलोड फ़ोल्डर में BhavyaUSBIP_Setup_v5.6.1.exe]</div>
+                            <div class="screenshot-title">[यहाँ स्क्रीनशॉट: डाउनलोड फ़ोल्डर में BhavyaUSBIP_Setup_v5.6.2.exe]</div>
                             <div class="screenshot-desc">डाउनलोड फोल्डर में सेटअप आइकन पर ध्यान दें। फ़ाइल का आकार लगभग 98 MB (सभी ड्राइवर सहित) होगा।</div>
                             <span class="screenshot-tag">Screenshot 2.1</span>
                         </div>
@@ -1005,7 +1006,7 @@
                     <div class="step-body">
                         <div class="step-title">सेटअप फ़ाइल पर डबल-क्लिक करें</div>
                         <p>
-                            डाउनलोड की गई <code>BhavyaUSBIP_Setup_v5.6.1.exe</code> फ़ाइल पर माउस से डबल-क्लिक करें या राइट-क्लिक करके <strong>"Run as administrator"</strong> चुनें।
+                            डाउनलोड की गई <code>BhavyaUSBIP_Setup_v5.6.2.exe</code> फ़ाइल पर माउस से डबल-क्लिक करें या राइट-क्लिक करके <strong>"Run as administrator"</strong> चुनें।
                         </p>
                         <div class="screenshot-box">
                             <div class="screenshot-icon">🖱️</div>
@@ -1697,7 +1698,7 @@
     <!-- Footer -->
     <footer class="manual-footer">
         <div>
-            <strong>BhavyaUSBIP v5.6.1</strong> &nbsp;|&nbsp; 
+            <strong>BhavyaUSBIP v5.6.2</strong> &nbsp;|&nbsp; 
             <span>सर्वाधिकार सुरक्षित &copy; 2024–2026 Bhavya Solutions</span>
         </div>
         <div>
@@ -1709,7 +1710,7 @@
 
     <!-- Print Footer for Ctrl+P -->
     <div class="print-page-footer">
-        BhavyaUSBIP v5.6.1 | Bhavya Solutions | Pravin Verma | https://usbip-c0060.web.app
+        BhavyaUSBIP v5.6.2 | Bhavya Solutions | Pravin Verma | https://usbip-c0060.web.app
     </div>
 
 </div>

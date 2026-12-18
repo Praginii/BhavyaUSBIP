@@ -30,6 +30,8 @@ object Hub {
     @Volatile private var tunnel: CloudflareTunnel? = null
     private var local = ""
     private var path = ""
+    private var peerKey = ""
+    private var relaySecret = ""
     private var name = ""
     private var registered = false
     private var nextPeerCheck = 0L
@@ -57,7 +59,11 @@ object Hub {
                 cloud.now() - pc.optLong("last_seen_ms") > 60000) return@mapNotNull null
             val address = runCatching { InetAddress.getByName(ip) }.getOrNull() ?: return@mapNotNull null
             if (!privateIp(address) || address.hostAddress != ip) return@mapNotNull null
-            mapOf("id" to id, "name" to pc.optString("name", id), "ip" to ip)
+            val tun = pc.optString("tunnel_address")
+                .removePrefix("https://").removePrefix("http://").trimEnd('/')
+            val engine = pc.optString("engine", "usbip")
+            mapOf("id" to id, "name" to pc.optString("name", id), "ip" to ip,
+                "tunnel" to tun, "engine" to engine)
         }.toList()
     }
 
@@ -85,6 +91,11 @@ object Hub {
         check(service == null && !starting && db != null)
         peer = pcs.first { it["id"] == id }
         require(remote || (ip in addresses() && ip != peer["ip"]))
+        if (remote) {
+            require(peer["engine"] == "bhavyawire") {
+                "Switch the selected Windows PC Server to BhavyaWire engine."
+            }
+        }
         internet = remote
         // Never let the Windows LAN probe select an unrelated host on a remote subnet.
         local = if (remote) "" else ip
@@ -92,6 +103,8 @@ object Hub {
         val prefs = context.getSharedPreferences("server", Context.MODE_PRIVATE)
         val key = prefs.getString("id", null) ?: "android_" + UUID.randomUUID().toString()
         prefs.edit().putString("id", key).putString("name", name).apply()
+        peerKey = key
+        relaySecret = if (remote) UUID.randomUUID().toString() else ""
         path = "computers/$key"
         message = ""
         starting = true
@@ -108,7 +121,15 @@ object Hub {
         return try {
             if (internet) {
                 val port = server.startTunnel(s, s.tunnelAccess)
-                tunnel = CloudflareTunnel(s, port).also { it.start() }
+                tunnel = CloudflareTunnel(
+                    s,
+                    port,
+                    peerId = peerKey,
+                    secret = relaySecret,
+                    pcIp = peer["ip"].orEmpty(),
+                    pcTunnelHost = peer["tunnel"].orEmpty(),
+                    pcRelayPort = 3245,
+                ).also { it.start() }
             } else {
                 server.start(s, InetAddress.getByName(local), InetAddress.getByName(peer.getValue("ip")))
             }
@@ -128,16 +149,22 @@ object Hub {
     }
 
     private fun computer(running: Boolean): JSONObject {
-        val url = if (running) tunnel?.address.orEmpty() else ""
-        val online = running && (!internet || url.isNotEmpty())
+        val tun = if (running) tunnel else null
+        val url = tun?.address.orEmpty()
+        val ready = running && (!internet || tun?.connected == true)
+        val exposedIp = if (internet) peer["ip"].orEmpty() else local
         return JSONObject()
-        .put("name", name).put("online", online).put("local_ip", local)
+        .put("name", name).put("online", ready).put("local_ip", exposedIp)
         .put("hostname", Build.MODEL).put("os", "Android " + Build.VERSION.RELEASE)
-        .put("version", "1.1.2").put("engine", "usbip")
-        .put("tunnel_online", url.isNotEmpty()).put("tunnel_address", url)
+        .put("version", "1.1.3").put("engine", if (internet) "android_relay" else "usbip")
+        .put("relay_pc_id", if (internet && ready) peer.getValue("id") else "")
+        .put("relay_peer_id", if (internet && ready) peerKey else "")
+        .put("relay_token", if (internet && ready) relaySecret else "")
+        .put("relay_port", 3245)
+        .put("tunnel_online", internet && ready && url.startsWith("https://"))
+        .put("tunnel_address", if (url.startsWith("https://")) url else "")
         .put("last_seen", System.currentTimeMillis() / 1000)
         .put("last_seen_ms", JSONObject().put(".sv", "timestamp"))
-
     }
 
     fun closed(s: UsbIpService) {
@@ -179,9 +206,15 @@ object Hub {
             }
             if (SystemClock.elapsedRealtime() >= nextPeerCheck) {
                 val pc = cloud.read("computers/${peer.getValue("id")}").value
+                val latestTun = pc.optString("tunnel_address")
+                    .removePrefix("https://").removePrefix("http://").trimEnd('/')
+                val oldTun = peer["tunnel"].orEmpty()
                 if (!pc.optBoolean("online") || (!internet && pc.optString("local_ip") != peer["ip"]) ||
+                    (internet && pc.optString("engine") != "bhavyawire") ||
+                    (internet && oldTun.isNotEmpty() && latestTun.isNotEmpty() && latestTun != oldTun) ||
                     cloud.now() - pc.optLong("last_seen_ms") > 60000) {
-                    message = "Windows PC offline or address changed. Refresh the PC list."
+                    message = if (internet) "Windows PC tunnel restarted or offline. Refresh and start again."
+                        else "Windows PC offline or address changed. Refresh the PC list."
                     s.stopSelf()
                     return
                 }
@@ -241,6 +274,7 @@ object Hub {
             s.stopSelf()
             return
         }
-        worker.schedule({ sync(s) }, 3, TimeUnit.SECONDS)
+        val delaySec = if (internet && tunnel?.connected != true) 1L else 3L
+        worker.schedule({ sync(s) }, delaySec, TimeUnit.SECONDS)
     }
 }

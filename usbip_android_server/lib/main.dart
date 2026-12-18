@@ -168,7 +168,7 @@ class _ServerScreenState extends State<ServerScreen> {
         title: const Text('Internet via Cloudflare'),
         subtitle: Text(
           internet
-              ? 'Works across different networks'
+              ? 'Uses your Windows PC tunnel (no DNS wait)'
               : 'Direct LAN connection',
         ),
         value: internet,
@@ -209,7 +209,15 @@ class _ServerScreenState extends State<ServerScreen> {
             onTap: busy ? null : () => setState(() => pc = p['id']),
             leading: const Icon(Icons.desktop_windows_outlined),
             title: Text(p['name']),
-            subtitle: Text(p['ip']),
+            subtitle: Text(
+              internet
+                  ? (p['engine'] == 'bhavyawire'
+                      ? ((p['tunnel'] ?? '').toString().isNotEmpty
+                          ? "${p['ip']}  ·  PC tunnel ready"
+                          : "${p['ip']}  ·  BhavyaWire LAN ready")
+                      : "${p['ip']}  ·  Use BhavyaWire on PC")
+                  : p['ip'],
+            ),
             trailing: Icon(
               pc == p['id'] ? Icons.check_circle : Icons.circle_outlined,
               color: _teal,
@@ -219,7 +227,7 @@ class _ServerScreenState extends State<ServerScreen> {
       const SizedBox(height: 16),
       Text(
         internet
-            ? 'Cloudflare relays your USB traffic. Keep your account, tunnel address and device IDs private.'
+            ? 'Android connects outbound through the selected Windows PC\'s active tunnel. Keep your account and device IDs private.'
             : 'Only use a trusted network. USB/IP traffic is unencrypted. Verify the PC address before sharing.',
       ),
       const SizedBox(height: 14),

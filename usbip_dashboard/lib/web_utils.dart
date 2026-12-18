@@ -35,7 +35,7 @@ class WebUtils {
       if (snapshot.exists && snapshot.value is Map) {
         final data = Map<String, dynamic>.from(snapshot.value as Map);
         final rawUrl = data['download_url']?.toString() ?? '';
-        final version = data['version']?.toString() ?? '5.6.1';
+        final version = data['version']?.toString() ?? '5.6.2';
         final notes = data['notes']?.toString() ?? '';
         String directUrl = rawUrl;
 
@@ -61,10 +61,10 @@ class WebUtils {
       }
     } catch (_) {}
     return {
-      'version': '5.6.1',
-      'download_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe',
-      'raw_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe',
-      'notes': 'v5.6.1: BhavyaWire Custom Engine (UsbDk Low Latency) + Android Host + Live Sync',
+      'version': '5.6.2',
+      'download_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.2/BhavyaUSBIP_Setup_v5.6.2.exe',
+      'raw_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.2/BhavyaUSBIP_Setup_v5.6.2.exe',
+      'notes': 'v5.6.2: BhavyaWire Reverse-Relay for Android (No Cloudflare DNS wait) + UsbDk Low Latency + Live Sync',
     };
   }
 
@@ -191,7 +191,7 @@ class WebUtils {
           OutlinedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);
-              openUrl('https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP-Android-1.1.2.apk');
+              openUrl('https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.2/BhavyaUSBIP-Android-1.1.3.apk');
             },
             icon: const Icon(Icons.android_rounded, size: 18),
             label: const Text('Android APK'),
