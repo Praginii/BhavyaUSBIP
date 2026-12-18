@@ -57,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // Write user email to Firebase RTDB for Admin visibility
           await FirebaseDatabase.instanceFor(
             app: Firebase.app(),
-            databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+            databaseURL: Firebase.app().options.databaseURL,
           ).ref('users/${user.uid}').update({
             'email': user.email,
           });
@@ -72,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // Check if disabled first
           final db = FirebaseDatabase.instanceFor(
             app: Firebase.app(),
-            databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+            databaseURL: Firebase.app().options.databaseURL,
           );
           final statusSnapshot = await db.ref('users/${user.uid}/disabled').get();
           if (statusSnapshot.exists && statusSnapshot.value == true) {

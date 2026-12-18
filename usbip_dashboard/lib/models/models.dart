@@ -46,6 +46,8 @@ class UsbDevice {
   final String status;
   final String command;
   final String commandStatus;
+  final String allowedClientId;
+  final String allowedClientName;
 
   UsbDevice({
     required this.id,
@@ -55,16 +57,20 @@ class UsbDevice {
     required this.status,
     required this.command,
     required this.commandStatus,
+    this.allowedClientId = '',
+    this.allowedClientName = '',
   });
 
   factory UsbDevice.fromMap(String id, Map<dynamic, dynamic> map) {
     return UsbDevice(
       id: id,
       name: map['name']?.toString() ?? 'USB Device',
-      busId: map['bus_id']?.toString() ?? '',
+      busId: map['display_bus_id']?.toString() ?? map['bus_id']?.toString() ?? '',
       vidPid: map['vid_pid']?.toString() ?? '',
       status: map['status']?.toString() ?? 'available',
       command: map['command']?.toString() ?? 'none',
+      allowedClientId: map['allowed_client_id']?.toString() ?? '',
+      allowedClientName: map['allowed_client_name']?.toString() ?? '',
       commandStatus: map['command_status']?.toString() ?? 'done',
     );
   }

@@ -2,18 +2,19 @@
 
 Remote USB sharing over **LAN & Internet** for Windows with real-time device sync, Cloudflare Tunneling, and a Web Control Dashboard.
 
-- **Latest Release (`v5.6.0`):** [Download BhavyaUSBIP_Setup_v5.6.0.exe](https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe) ([Release Notes](https://github.com/Praginii/BhavyaUSBIP/releases/tag/v5.6.0))
+- **Latest Release (`v5.6.1`):** [Download BhavyaUSBIP_Setup_v5.6.1.exe](https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe) | [Android APK (`v1.1.2`)](https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP-Android-1.1.2.apk) ([Release Notes](https://github.com/Praginii/BhavyaUSBIP/releases/tag/v5.6.1))
 - **Web Dashboard:** https://usbip-c0060.web.app (Mirror: https://praginii.github.io/BhavyaUSBIP/)
 - **User Manual (Hindi):** https://usbip-c0060.web.app/manual.html
 - **Security Policy:** [SECURITY.md](SECURITY.md)
 
 ---
 
-## Key Features (`v5.6.0`)
+## Key Features (`v5.6.1` + Android `1.1.2`)
 
 - **BhavyaWire Custom Engine (Default):** Direct `UsbDk` (`UsbDkHelper.dll`) + `libusb` low-latency USB transport over an encrypted/compressed tunnel bridge (TCP port `3245`), set as the default engine on fresh installs alongside USB/IP fallback (`usbipd-win` / `usbip`).
 - **Live USB Hot-Plug & Real-Time Sync:** Instant USB device plug/unplug detection on Windows (`WM_DEVICECHANGE`) synced over Firebase Realtime Database SSE streams to Server, Client, and Web Dashboard.
 - **Smart Device Naming & Categories:** Clear human-readable device names and category icons (Biometric scanners, Printers, Cameras, Storage, Smartcards) via Windows Registry lookup.
+- **Android USB Host Server (`v1.1.2`):** Share USB devices directly from an Android phone over LAN or Cloudflare Tunnel to any signed-in Windows client, with per-share approval and target Windows PC selection.
 - **Explicit Manual Control:** Devices are only shared or attached when explicitly triggered via **Send to client** or **Connect**.
 - **All-in-One Offline Installer (~98 MB):** Bundles the desktop app, `cloudflared.exe`, `UsbDk_x64.msi`, `libusb-1.0.dll`, `usbipd-win.msi`, and `usbip_installer.exe`.
 
@@ -48,7 +49,7 @@ python -m PyInstaller BhavyaUSBIP.spec --noconfirm
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" setup.iss
 ```
 
-Output installer is generated at `UsbipServerAgent/Output/BhavyaUSBIP_Setup_v5.6.0.exe`.
+Output installer is generated at `UsbipServerAgent/Output/BhavyaUSBIP_Setup_v5.6.1.exe`.
 
 ### 2. Flutter Web Dashboard (`usbip_dashboard/`)
 Requires Flutter SDK and Firebase CLI:

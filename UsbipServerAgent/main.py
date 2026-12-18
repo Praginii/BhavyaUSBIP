@@ -1,6 +1,6 @@
 import hashlib
 """
-BhavyaUSBIP v5.6.0  —  single-file + BhavyaWire Default + Live Sync edition
+BhavyaUSBIP v5.6.1  —  single-file + BhavyaWire Default + Live Sync edition
 =========================================
 USB over Internet - Combined Server & Client Application
 Developer: PRAVIN VERMA
@@ -1142,7 +1142,6 @@ def _write_vhci_fix_bat():
 class UsbipClient:
     def __init__(self):
         self.active_tunnels = {}
-        self.port_probe_ok = None      # None = not yet verified, True/False = `usbip port` output understood?
 
     @staticmethod
     def _get_free_port():
@@ -1162,8 +1161,9 @@ class UsbipClient:
         host = host.replace("https://", "").replace("http://", "").strip("/")
         key = (host, bus_id)
         if key in self.active_tunnels:
-            if self.check(host, bus_id) is not False:     # still alive (or cannot tell) -> nothing to do
-                return True
+            state = self.check(host, bus_id)
+            if state is not False:
+                return state is True
             _cli_log.info("Stale connection record found - re-attaching")
             self.detach(bus_id, host)                      # it died: clean up and attach again (was: returned True!)
 
@@ -1207,44 +1207,43 @@ class UsbipClient:
         else:
             host_to_connect, attach_port = host, 3240
 
+        remote = f"{host_to_connect}:{attach_port}"
+        proc = None
         try:
             cmd = [usbip_cmd, "--tcp-port", str(attach_port),
-                   "attach", "-r", host_to_connect, "-b", bus_id]
-            proc = subprocess.Popen(cmd, shell=False, stdout=subprocess.PIPE,
+                   "attach", "--once", "-r", host_to_connect, "-b", bus_id]
+            proc = subprocess.Popen(cmd, shell=False, stdout=subprocess.DEVNULL,
                                     stderr=subprocess.PIPE, text=True, creationflags=NO_WINDOW)
-            try:
-                out, err = proc.communicate(timeout=8)
-            except subprocess.TimeoutExpired:
-                out = err = ""
-                time.sleep(2)
-
-            if proc.poll() is not None and proc.returncode != 0:
-                _cli_log.error(f"Attach failed! Code: {proc.returncode}\n{err}")
-                if "Multiple instances of VHCI" in (err or ""):
-                    bat = _write_vhci_fix_bat()
-                    if bat:
-                        _cli_log.error(f"👉 Fix tool: {bat} — run as Admin.")
-                _kill(cf_proc)
-                if bw_bridge:
-                    bw_bridge.stop()
-                return False
-
-            self.active_tunnels[key] = {
-                "procs": [p for p in (proc, cf_proc) if p],
-                "cf": cf_proc,
-                "bw_bridge": bw_bridge,
-                "remote": f"{host_to_connect}:{attach_port}",
-            }
-            _cli_log.info(f"✅ Attached {bus_id} from {host} ({engine})")
-            if self.port_probe_ok is None:
-                self._calibrate(bus_id)
-            return True
+            # usbip can stay running during an import. Only the VHCI port confirms it.
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                if proc.poll() not in (None, 0):
+                    err = proc.communicate()[1] or ""
+                    if "Multiple instances of VHCI" in err:
+                        _cli_log.error("VHCI repair tool: %s", _write_vhci_fix_bat())
+                    raise RuntimeError(f"usbip exited {proc.returncode}: {err}")
+                if self._has_port(remote, bus_id):
+                    self.active_tunnels[key] = {
+                        "procs": [p for p in (proc, cf_proc) if p],
+                        "cf": cf_proc, "bw_bridge": bw_bridge, "remote": remote,
+                    }
+                    _cli_log.info("Verified USB/IP import %s from %s (%s)", bus_id, host, engine)
+                    return True
+                time.sleep(0.4)
+            raise TimeoutError(f"No imported USB/IP port for {remote}/{bus_id}")
         except Exception as e:
             _cli_log.error(f"Attach error: {e}")
+            _kill(proc)
             _kill(cf_proc)
             if bw_bridge:
                 bw_bridge.stop()
             return False
+
+    def _has_port(self, remote, bus_id):
+        ports = self.imported_ports()
+        if ports is None:
+            return None
+        return any(p["remote"] == remote and p["bus_id"] == bus_id for p in ports)
 
     def imported_ports(self):
         """Ports currently imported by usbip -> list, or None when it cannot be determined reliably."""
@@ -1278,31 +1277,7 @@ class UsbipClient:
         bw = rec.get("bw_bridge")
         if bw is not None and not bw.alive():
             return False
-        if self.port_probe_ok:
-            ports = self.imported_ports()
-            if ports is None:
-                return None
-            cands = [p for p in ports if p["bus_id"] == bus_id]
-            if not cands:
-                return False
-            if any(p["remote"] == rec["remote"] for p in cands):
-                return True
-            return len(cands) == 1
-        return True if (cf is not None or bw is not None) else None
-
-    def _calibrate(self, bus_id):
-        """Verify once that `usbip port` output is understood on this PC; the watchdog trusts it only then."""
-        for _ in range(6):
-            ports = self.imported_ports()
-            if ports is None:
-                break
-            if any(p["bus_id"] == bus_id for p in ports):
-                self.port_probe_ok = True
-                return
-            time.sleep(0.5)
-        if self.port_probe_ok is None:
-            self.port_probe_ok = False
-            _cli_log.warning("⚠️ 'usbip port' output not recognised - using server-state monitoring only")
+        return self._has_port(rec["remote"], bus_id)
 
     def _detach_port(self, port):
         usbip_cmd = get_usbip_path()
@@ -1317,6 +1292,8 @@ class UsbipClient:
             host = host.replace("https://", "").replace("http://", "").strip("/") if host else None
             keys = [k for k in self.active_tunnels
                     if k[1] == bus_id and (host is None or k[0] == host)]
+            if host is not None and not keys:
+                return False
             remotes = {self.active_tunnels[k]["remote"] for k in keys}
             for p in self._imported_ports():
                 if p["bus_id"] != bus_id:
@@ -1491,7 +1468,7 @@ ServerFirestore = ClientFirestore = RtdbClient
 # 5. GUI APPLICATION
 # ══════════════════════════════════════════════════════════════════════════════
 APP_NAME  = "BhavyaUSBIP"
-VERSION   = "5.6.0"
+VERSION   = "5.6.1"
 DEVELOPER = "PRAVIN VERMA"
 WEB_URL   = "https://usbip-c0060.web.app"
 GITHUB_REPO_URL   = "https://github.com/Praginii/BhavyaUSBIP"
@@ -2993,6 +2970,10 @@ class BhavyaApp(ctk.CTk):
         def _on_engine_select(choice):
             new_eng = "bhavyawire" if "BhavyaWire" in choice else "usbip"
             if new_eng != getattr(self, 'srv_engine', 'bhavyawire'):
+                if new_eng == "bhavyawire" and self.srv_running and not self.bhavya_usb.start_server():
+                    self._srv_engine_combo.set(eng_options[1])
+                    self.show_toast("BhavyaWire could not start. Check UsbDk and port 3245.", "error")
+                    return
                 try:
                     self.srv_usb.unbind_all()
                 except Exception:
@@ -3001,8 +2982,6 @@ class BhavyaApp(ctk.CTk):
                     self.bhavya_usb.stop_server()
                 self.srv_engine = new_eng
                 self.srv_usb = self.bhavya_usb if new_eng == "bhavyawire" else self.usbip_srv
-                if new_eng == "bhavyawire" and self.srv_running:
-                    self.bhavya_usb.start_server()
                 if self.srv_running and self.srv_tunnel.alive():
                     self.srv_tunnel.stop()      # restart tunnel on the new engine's port
                 s_cfg = load_srv_cfg(); s_cfg["engine"] = new_eng; save_srv_cfg(s_cfg)
@@ -3256,7 +3235,20 @@ class BhavyaApp(ctk.CTk):
         engine = getattr(self, 'srv_engine', 'bhavyawire')
         if engine == 'bhavyawire':
             srv_port = BHAVYAWIRE_PORT
-            self.bhavya_usb.start_server()
+            while alive() and self.srv_engine == "bhavyawire" and not self.bhavya_usb.start_server():
+                slog.error("BhavyaWire unavailable. Check the USB backend and port %s", srv_port)
+                self.srv_tunnel_url = ""
+                db.update("computers", self.srv_comp_id, {
+                    "online": False, "tunnel_online": False, "tunnel_address": ""})
+                self.after(0, lambda: self.show_toast("BhavyaWire offline. Retrying in 15 seconds.", "error"))
+                for _ in range(15):
+                    if not alive() or self.srv_engine != "bhavyawire":
+                        break
+                    time.sleep(1)
+            if not alive():
+                return
+            if self.srv_engine != "bhavyawire":
+                return self._server_loop(gen)
             op = is_usbdk_operational()
             slog.info(f"⚡ BhavyaWire Server active on port {srv_port} (UsbDk={op})")
             if is_usbdk_installed() and not op:
@@ -3362,7 +3354,7 @@ class BhavyaApp(ctk.CTk):
                 ok = self.srv_usb.bind(bus_id)
                 with self._usb_sync_lock:
                     db.set_sub("computers",self.srv_comp_id,"usb_devices",doc_id,{
-                        "command_status":"done" if ok else "error","status":"in_use" if ok else "available"})
+                        "command_status":"done" if ok else "error","status":"shared" if ok else "available"})
                 entry = f"[{ts}] {'✅ Bound' if ok else '❌ Bind failed'}: {name} ({bus_id})"
                 slog.info(entry); self.srv_history.append(entry)
                 if hasattr(self,'_srv_hist_box') and self._srv_hist_box.winfo_exists():
@@ -3412,6 +3404,7 @@ class BhavyaApp(ctk.CTk):
                          daemon=True, name="rtdb-clients-sse").start()
 
         tick = 0
+        next_tunnel_retry = time.monotonic() + 55
         last_hb = 0.0
         while alive():
             cur_eng = getattr(self, 'srv_engine', 'bhavyawire')
@@ -3423,11 +3416,12 @@ class BhavyaApp(ctk.CTk):
             tick += 1
             sync_usb()
             now = time.time()
-            if (self.srv_tunnel_url and not tunnel.alive()) or (not self.srv_tunnel_url and now - last_hb >= 55):
+            if (self.srv_tunnel_url and not tunnel.alive()) or (not self.srv_tunnel_url and time.monotonic() >= next_tunnel_retry):
                 slog.warning("⚠️ Tunnel down — restarting…" if self.srv_tunnel_url else "Retrying the internet tunnel…")
                 old_url = self.srv_tunnel_url
                 cur_port = BHAVYAWIRE_PORT if cur_eng == 'bhavyawire' else (7575 if cur_eng == 'virtualhere' else 3240)
                 self.srv_tunnel_url = tunnel.start(port=cur_port) or ""
+                next_tunnel_retry = time.monotonic() + 55
                 if self.srv_tunnel_url and self.srv_tunnel_url != old_url:
                     slog.info("🌐 New tunnel address - connected clients will reconnect automatically")
                 if hasattr(self,'_srv_tunnel_lbl') and self._srv_tunnel_lbl.winfo_exists():
@@ -3580,7 +3574,7 @@ class BhavyaApp(ctk.CTk):
                                     self.after(0,lambda n=name: self.show_toast(f"USB attached: {n}","success"))
                                     try:
                                         cli_db.update(f"computers/{comp_id}/usb_devices",dev.get("_id"),
-                                                      {"command":"none","attached_client_id":my_id})
+                                                      {"command":"none","attached_client_id":my_id,"status":"in_use"})
                                     except Exception: pass
                                 else:
                                     try:

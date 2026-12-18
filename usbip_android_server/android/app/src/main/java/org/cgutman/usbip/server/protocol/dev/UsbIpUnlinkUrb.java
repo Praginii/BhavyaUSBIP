@@ -26,9 +26,7 @@ public class UsbIpUnlinkUrb extends UsbIpDevicePacket {
 		msg.seqNumToUnlink = bb.getInt();
 		
 		// Finish reading the remaining bytes of the header as padding
-		for (int i = 0; i < UsbIpDevicePacket.USBIP_HEADER_SIZE - (header.length + bb.position()); i++) {
-			in.read();
-		}
+        StreamUtils.readAll(in, new byte[USBIP_HEADER_SIZE - header.length - WIRE_SIZE]);
 		
 		return msg;
 	}

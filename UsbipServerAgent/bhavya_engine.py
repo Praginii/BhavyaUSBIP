@@ -1990,7 +1990,9 @@ class BhavyaUsbManager:
                     pass
             if active_bus_id:
                 with self._lock:
-                    self._attached.pop(active_bus_id, None)
+                    # Unbind may have released this bus and allowed a new import.
+                    if self._attached.get(active_bus_id) is active_sess:
+                        self._attached.pop(active_bus_id, None)
             try:
                 sock.close()
             except Exception:

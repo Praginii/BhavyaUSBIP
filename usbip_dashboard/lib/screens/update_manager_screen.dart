@@ -50,7 +50,7 @@ class _UpdateManagerScreenState extends State<UpdateManagerScreen>
     super.initState();
     final db = FirebaseDatabase.instanceFor(
       app: Firebase.app(),
-      databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+      databaseURL: Firebase.app().options.databaseURL,
     );
     _latestUpdateRef = db.ref('latest_update');
     _releasesRef     = db.ref('update_releases');
@@ -112,7 +112,7 @@ class _UpdateManagerScreenState extends State<UpdateManagerScreen>
         final data = json.decode(r.body);
         if (mounted) {
           setState(() {
-            _liveVersion = data['version']?.toString() ?? '5.6.0';
+            _liveVersion = data['version']?.toString() ?? '5.6.1';
             _liveUrl     = data['download_url']?.toString() ?? '';
             _liveNotes   = data['notes']?.toString() ?? '';
             _loading     = false;

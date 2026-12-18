@@ -38,7 +38,7 @@ public class UsbControlHelper {
 		int res = XferUtils.doControlTransfer(devConn, GET_DESCRIPTOR_REQUEST_TYPE,
 				GET_DESCRIPTOR_REQUEST,
 				(DEVICE_DESCRIPTOR_TYPE << 8) | 0x00, // Devices only have 1 descriptor
-				0, descriptorBuffer, descriptorBuffer.length, 0);
+				0, descriptorBuffer, descriptorBuffer.length, 2000);
 		if (res != UsbDeviceDescriptor.DESCRIPTOR_SIZE) {
 			return null;
 		}

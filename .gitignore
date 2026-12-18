@@ -68,3 +68,14 @@ usbip_dashboard/main_dart_js.txt
 /Mantra_MFS110_Fixer.spec
 /*.bat
 /*.png
+
+# === Experimental WebRTC lab folders, scratch harnesses & non-repo viewer ===
+UsbipServerAgent/BhavyaWebRTC/
+UsbipServerAgent/v562/
+UsbipServerAgent/v563/
+UsbipServerAgent/PRODUCTION-PLAN-v6-HI.md
+UsbipServerAgent/check_bhavya_wire_local.py
+usbip_android_server/PeriLogViewer/
+usbip_dashboard/tool/
+*.local.json
+*.apk.sha1

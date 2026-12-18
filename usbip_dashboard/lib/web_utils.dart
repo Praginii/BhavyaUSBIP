@@ -30,12 +30,12 @@ class WebUtils {
     try {
       final snapshot = await FirebaseDatabase.instanceFor(
         app: Firebase.app(),
-        databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+        databaseURL: Firebase.app().options.databaseURL,
       ).ref('latest_update').get();
       if (snapshot.exists && snapshot.value is Map) {
         final data = Map<String, dynamic>.from(snapshot.value as Map);
         final rawUrl = data['download_url']?.toString() ?? '';
-        final version = data['version']?.toString() ?? '5.6.0';
+        final version = data['version']?.toString() ?? '5.6.1';
         final notes = data['notes']?.toString() ?? '';
         String directUrl = rawUrl;
 
@@ -61,10 +61,10 @@ class WebUtils {
       }
     } catch (_) {}
     return {
-      'version': '5.6.0',
-      'download_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe',
-      'raw_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe',
-      'notes': 'v5.6.0: BhavyaWire Custom Engine (UsbDk Low Latency) + Live USB Sync',
+      'version': '5.6.1',
+      'download_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe',
+      'raw_url': 'https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe',
+      'notes': 'v5.6.1: BhavyaWire Custom Engine (UsbDk Low Latency) + Android Host + Live Sync',
     };
   }
 
@@ -187,6 +187,20 @@ class WebUtils {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close', style: TextStyle(color: Colors.white54)),
+          ),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              openUrl('https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP-Android-1.1.2.apk');
+            },
+            icon: const Icon(Icons.android_rounded, size: 18),
+            label: const Text('Android APK'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF34D399),
+              side: const BorderSide(color: Color(0xFF34D399)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
           ),
           ElevatedButton.icon(
             onPressed: () {

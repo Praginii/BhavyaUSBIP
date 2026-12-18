@@ -41,7 +41,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Admin listens to the root users node, regular user listens to their computers
     _computersRef = FirebaseDatabase.instanceFor(
       app: Firebase.app(),
-      databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+      databaseURL: Firebase.app().options.databaseURL,
     ).ref(isAdmin ? 'users' : 'users/$uid/computers');
     _computersStream = _computersRef.onValue;
     
@@ -61,18 +61,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await _auth.signOut();
   }
 
-  Future<void> _sendDeviceCommand(String compId, String devId, String command) async {
+  Future<void> _sendDeviceCommand(String compId, UsbDevice dev, String command) async {
     try {
       final uid = _auth.currentUser?.uid ?? '';
       final isAdmin = _auth.currentUser?.email == 'pravin.verma4@gmail.com';
       final targetUid = isAdmin ? (_computerUserIds[compId] ?? '') : uid;
+      if (targetUid.isEmpty) return;
 
-      final devRef = FirebaseDatabase.instanceFor(
+      final db = FirebaseDatabase.instanceFor(
         app: Firebase.app(),
-        databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
-      ).ref('users/$targetUid/computers/$compId/usb_devices/$devId');
+        databaseURL: Firebase.app().options.databaseURL,
+      );
+      final owner = db.ref('users/$targetUid');
+      final server = compId.split('/').last;
+      final devRef = owner.child('computers/$server/usb_devices/${dev.id}');
+      String? target;
+      if (command == 'connect' || command == 'disconnect') {
+        if (dev.allowedClientId.isNotEmpty) {
+          target = dev.allowedClientId;
+        } else if (command == 'disconnect') {
+          final current = await devRef.get();
+          final holder = current.child('attached_client_id').value?.toString() ?? '';
+          target = holder.isNotEmpty ? holder : current.child('target_client_id').value?.toString();
+        } else {
+          final clients = await owner.child('clients').get();
+          final offset = await db.ref('.info/serverTimeOffset').onValue
+              .map<Object?>((event) => event.snapshot.value)
+              .timeout(const Duration(seconds: 2), onTimeout: (sink) => sink.add(0))
+              .first;
+          final now = DateTime.now().millisecondsSinceEpoch + (offset is num ? offset.toInt() : 0);
+          final choices = <String, String>{};
+          for (final client in clients.children) {
+            final id = client.key;
+            final seen = client.child('last_seen_ms').value;
+            if (id == null || id == server || client.child('online').value != true ||
+                seen is! num || (now - seen).abs() > 90000) continue;
+            choices[id] = client.child('name').value?.toString() ?? id;
+          }
+          if (choices.isEmpty) throw StateError('No other Windows PC is online');
+          if (!mounted) return;
+          target = await showDialog<String>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: const Text('Choose Windows PC'),
+              children: [
+                for (final pc in choices.entries)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, pc.key),
+                    child: Text('${pc.value} (${pc.key})'),
+                  ),
+              ],
+            ),
+          );
+          if (target == null || !mounted) return;
+        }
+      }
       
       await devRef.update({
+        if (command == 'connect' || command == 'disconnect') ...{
+          'target_client_id': target ?? '',
+          'command_issued_at_ms': ServerValue.timestamp,
+          if (command == 'connect') 'attached_client_id': '',
+        },
         'command': command,
         'command_status': 'pending',
       });
@@ -88,6 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final uid = _auth.currentUser?.uid ?? '';
     final isAdmin = _auth.currentUser?.email == 'pravin.verma4@gmail.com';
     final targetUid = isAdmin ? (_computerUserIds[compId] ?? '') : uid;
+    if (targetUid.isEmpty) return;
 
     final confirm = await showDialog<bool>(
       context: context,
@@ -113,8 +164,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       try {
         await FirebaseDatabase.instanceFor(
           app: Firebase.app(),
-          databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
-        ).ref('users/$targetUid/computers/$compId').remove();
+          databaseURL: Firebase.app().options.databaseURL,
+        ).ref('users/$targetUid/computers/${compId.split("/").last}').remove();
 
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -270,7 +321,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   compCount = rawComputers.length;
                                   rawComputers.forEach((compId, compVal) {
                                     if (compVal is Map) {
-                                      final computer = ServerComputer.fromMap(compId.toString(), compVal);
+                                      final computer = ServerComputer.fromMap('$uid/$compId', compVal);
                                       computers.add(computer);
                                       _computerUserIds[computer.id] = uid.toString();
 
@@ -1160,7 +1211,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       statusIcon = Icons.check_circle;
     } else if (dev.status == 'shared') {
       statusColor = const Color(0xFFA855F7); // Purple
-      statusText = 'Disabled on Server';
+      statusText = dev.allowedClientId.isEmpty ? 'Disabled on Server' : 'Ready';
       statusIcon = Icons.share;
     } else {
       statusColor = const Color(0xFF10B981); // Emerald
@@ -1215,6 +1266,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
+                    if (dev.allowedClientId.isNotEmpty)
+                      Text('Windows PC · ${dev.allowedClientName}',
+                          style: const TextStyle(color: Color(0xFF5EEAD4), fontSize: 13)),
                     Text(
                       'Bus: ${dev.busId} | ID: ${dev.vidPid}',
                       style: TextStyle(
@@ -1277,7 +1331,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ? ElevatedButton(
                         onPressed: isPending
                             ? null
-                            : () => _sendDeviceCommand(compId, dev.id, 'disconnect'),
+                            : () => _sendDeviceCommand(compId, dev, 'disconnect'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFEF4444).withOpacity(0.15),
                           foregroundColor: const Color(0xFFFCA5A5),
@@ -1291,7 +1345,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     : ElevatedButton(
                         onPressed: isPending
                             ? null
-                            : () => _sendDeviceCommand(compId, dev.id, 'connect'),
+                            : () => _sendDeviceCommand(compId, dev, 'connect'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF10B981), // Emerald
                           foregroundColor: Colors.white,
@@ -1305,11 +1359,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 10),
 
               // Secondary Action: Disable/Enable on Server
-              if (dev.status == 'shared')
+              if (dev.allowedClientId.isNotEmpty)
+                const SizedBox.shrink()
+              else if (dev.status == 'shared')
                 OutlinedButton(
                   onPressed: isPending
                       ? null
-                      : () => _sendDeviceCommand(compId, dev.id, 'enable_on_server'),
+                      : () => _sendDeviceCommand(compId, dev, 'enable_on_server'),
                   style: OutlinedButton.styleFrom(
                     side: BorderSide(color: Colors.white.withOpacity(0.15)),
                     foregroundColor: Colors.white70,
@@ -1322,7 +1378,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 OutlinedButton(
                   onPressed: isPending
                       ? null
-                      : () => _sendDeviceCommand(compId, dev.id, 'disable_on_server'),
+                      : () => _sendDeviceCommand(compId, dev, 'disable_on_server'),
                   style: OutlinedButton.styleFrom(
                     side: BorderSide(color: const Color(0xFFF59E0B).withOpacity(0.3)),
                     foregroundColor: const Color(0xFFFBBF24),
@@ -1342,7 +1398,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final db = FirebaseDatabase.instanceFor(
         app: Firebase.app(),
-        databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+        databaseURL: Firebase.app().options.databaseURL,
       );
       await db.ref('users/$uid/disabled').set(disabled);
       if (mounted) {
@@ -1387,7 +1443,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       try {
         final db = FirebaseDatabase.instanceFor(
           app: Firebase.app(),
-          databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+          databaseURL: Firebase.app().options.databaseURL,
         );
         await db.ref('users/$uid').remove();
         if (mounted) {

@@ -37,7 +37,12 @@ public class UsbIpSubmitUrb extends UsbIpDevicePacket {
 		msg.numberOfPackets = bb.getInt();
 		msg.interval = bb.getInt();
 		
-		msg.setup = new byte[8];
+		if (msg.transferBufferLength < 0 || msg.transferBufferLength > 4 * 1024 * 1024 ||
+                msg.direction < 0 || msg.direction > 1 || msg.ep < 0 || msg.ep > 15 ||
+                msg.numberOfPackets > 0) {
+            throw new IOException("Unsupported USB transfer");
+        }
+        msg.setup = new byte[8];
 		bb.get(msg.setup);
 		
 		// Finish reading the remaining bytes of the header as padding

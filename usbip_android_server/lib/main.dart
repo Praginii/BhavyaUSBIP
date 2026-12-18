@@ -1,121 +1,407 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const ServerApp());
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+const _navy = Color(0xff102639);
+const _teal = Color(0xff006f65);
 
-  // This widget is the root of your application.
+class ServerApp extends StatelessWidget {
+  const ServerApp({super.key});
+
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'BhavyaUSBIP',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: _teal, primary: _teal),
+      scaffoldBackgroundColor: const Color(0xfff2f5f7),
+      inputDecorationTheme: const InputDecorationTheme(
+        border: OutlineInputBorder(),
+        filled: true,
+        fillColor: Colors.white,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    ),
+    home: const ServerScreen(),
+  );
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class ServerScreen extends StatefulWidget {
+  const ServerScreen({super.key});
+  @override
+  State<ServerScreen> createState() => _ServerScreenState();
+}
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class _ServerScreenState extends State<ServerScreen> {
+  static const channel = MethodChannel('bhavya/usb');
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final name = TextEditingController();
+  Map state = {};
+  String? pc, ip;
+  String error = '';
+  bool busy = false;
+  bool internet = false;
+  Timer? timer;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
+  void initState() {
+    super.initState();
+    poll();
+    timer = Timer.periodic(const Duration(seconds: 2), (_) => poll());
+  }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+  Future<void> poll() async {
+    try {
+      final next = await channel.invokeMapMethod('snapshot');
+      if (!mounted || next == null) return;
+      setState(() {
+        if (state.isEmpty) name.text = next['name'];
+        state = next;
+        final pcs = state['pcs'] as List;
+        final ips = state['ips'] as List;
+        if (!pcs.any((p) => p['id'] == pc)) pc = null;
+        if (!ips.contains(ip)) ip = ips.isEmpty ? null : ips.first;
+      });
+    } on PlatformException catch (e) {
+      if (mounted) {
+        setState(() => error = e.message ?? 'Unable to read USB status.');
+      }
+    }
+  }
 
-  void _incrementCounter() {
+  Future<void> action(String method, [Map? args]) async {
+    if (busy) return;
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      busy = true;
+      error = '';
     });
+    try {
+      await channel.invokeMethod(method, args);
+      if (!mounted) return;
+      if (method == 'login') password.clear();
+      if (method == 'logout') pc = null;
+      await poll();
+    } on PlatformException catch (e) {
+      error = e.message ?? 'Please retry.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+  void dispose() {
+    timer?.cancel();
+    email.dispose();
+    password.dispose();
+    name.dispose();
+    super.dispose();
+  }
+
+  Widget title(String text) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 12),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: _navy,
+        fontSize: 19,
+        fontWeight: FontWeight.bold,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+    ),
+  );
+
+  List<Widget> login() => [
+    title('Sign in to share USB devices'),
+    const Text('Use the same account as your Windows agent and web dashboard.'),
+    const SizedBox(height: 20),
+    TextField(
+      controller: email,
+      keyboardType: TextInputType.emailAddress,
+      autocorrect: false,
+      decoration: const InputDecoration(labelText: 'Email'),
+    ),
+    const SizedBox(height: 12),
+    TextField(
+      controller: password,
+      obscureText: true,
+      enableSuggestions: false,
+      autocorrect: false,
+      decoration: const InputDecoration(labelText: 'Password'),
+    ),
+    const SizedBox(height: 16),
+    FilledButton(
+      onPressed: busy
+          ? null
+          : () => action('login', {
+              'email': email.text.trim(),
+              'password': password.text,
+            }),
+      child: const Text('Sign in'),
+    ),
+  ];
+
+  List<Widget> setup() {
+    final pcs = state['pcs'] as List;
+    final ips = state['ips'] as List;
+    return [
+      title('Server settings'),
+      TextField(
+        controller: name,
+        maxLength: 50,
+        decoration: const InputDecoration(
+          labelText: 'Server name',
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 16),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Internet via Cloudflare'),
+        subtitle: Text(
+          internet
+              ? 'Works across different networks'
+              : 'Direct LAN connection',
+        ),
+        value: internet,
+        onChanged: busy ? null : (value) => setState(() => internet = value),
+      ),
+      if (!internet && ips.isEmpty)
+        const Text('Connect to Wi-Fi, Ethernet or a private VPN to start.')
+      else if (!internet)
+        DropdownButtonFormField<String>(
+          key: ValueKey(ip),
+          initialValue: ip,
+          decoration: const InputDecoration(
+            labelText: 'Android network address',
+          ),
+          items: [
+            for (final address in ips)
+              DropdownMenuItem(value: address as String, child: Text(address)),
+          ],
+          onChanged: (value) => setState(() => ip = value),
+        ),
+      Row(
+        children: [
+          Expanded(child: title('Allow one Windows PC')),
+          IconButton(
+            tooltip: 'Refresh PCs',
+            icon: const Icon(Icons.refresh),
+            onPressed: busy ? null : () => action('refresh'),
+          ),
+        ],
+      ),
+      if (pcs.isEmpty)
+        const Text('Open the Windows agent, sign in and refresh this list.'),
+      for (final p in pcs)
+        Card(
+          elevation: 0,
+          color: pc == p['id'] ? const Color(0xffd3f2ec) : Colors.white,
+          child: ListTile(
+            onTap: busy ? null : () => setState(() => pc = p['id']),
+            leading: const Icon(Icons.desktop_windows_outlined),
+            title: Text(p['name']),
+            subtitle: Text(p['ip']),
+            trailing: Icon(
+              pc == p['id'] ? Icons.check_circle : Icons.circle_outlined,
+              color: _teal,
+            ),
+          ),
+        ),
+      const SizedBox(height: 16),
+      Text(
+        internet
+            ? 'Cloudflare relays your USB traffic. Keep your account, tunnel address and device IDs private.'
+            : 'Only use a trusted network. USB/IP traffic is unencrypted. Verify the PC address before sharing.',
+      ),
+      const SizedBox(height: 14),
+      FilledButton.icon(
+        onPressed:
+            busy ||
+                pc == null ||
+                (!internet && ip == null) ||
+                state['starting'] == true
+            ? null
+            : () => action('start', {
+                'id': pc,
+                'ip': ip,
+                'name': name.text,
+                'internet': internet,
+              }),
+        icon: const Icon(Icons.play_arrow),
+        label: const Text('Start server'),
+      ),
+      TextButton(
+        onPressed: busy || state['starting'] == true
+            ? null
+            : () => action('logout'),
+        child: const Text('Sign out'),
+      ),
+    ];
+  }
+
+  List<Widget> devices() => [
+    title('USB devices'),
+    if (state['devices'].isEmpty)
+      const Card(
+        elevation: 0,
+        color: Colors.white,
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Icon(Icons.usb_rounded, size: 40, color: _teal),
+              SizedBox(height: 12),
+              Text('Plug a device into the USB OTG adapter.'),
+            ],
+          ),
+        ),
+      ),
+    for (final d in state['devices']) device(d),
+    const SizedBox(height: 12),
+    const Text(
+      'Share a device here, then select Connect in Windows or the dashboard. Stop sharing to remove access.',
+    ),
+    const SizedBox(height: 22),
+    OutlinedButton.icon(
+      onPressed: busy ? null : () => action('stop'),
+      icon: const Icon(Icons.stop_circle_outlined),
+      label: const Text('Stop server'),
+    ),
+  ];
+
+  Widget device(Map d) {
+    const labels = {
+      'private': 'Private',
+      'pending': 'Waiting for permission',
+      'shared': 'Ready',
+      'in_use': 'Connected',
+      'available': 'Paused',
+    };
+    final shared = d['state'] != 'private';
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              d['name'],
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+            ),
+            Text("${d['vid']}  ·  Bus ${d['bus']}"),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  labels[d['state']] ?? '',
+                  style: const TextStyle(color: _teal),
+                ),
+                FilledButton.tonal(
+                  onPressed: busy
+                      ? null
+                      : () => action(shared ? 'revoke' : 'share', {
+                          'id': d['id'],
+                        }),
+                  child: Text(shared ? 'Stop sharing' : 'Share'),
+                ),
+              ],
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = state['active'] == true;
+    final signedIn = (state['email'] ?? '').isNotEmpty;
+    final notice = error.isEmpty ? state['message'] ?? '' : error;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: _navy,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.usb, color: Color(0xff66e0c6)),
+                          SizedBox(width: 8),
+                          Text(
+                            'BhavyaUSBIP',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        active
+                            ? state['internet'] == true
+                                  ? state['tunnel']
+                                  : "Listening on ${state['ip']}:3240"
+                            : 'Android USB server',
+                        style: const TextStyle(
+                          color: Color(0xff66e0c6),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (signedIn)
+                        Text(
+                          active
+                              ? "${state['pc']['name']}  ·  ${state['pc']['ip']}"
+                              : state['email'],
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                    ],
+                  ),
+                ),
+                if (busy || state.isEmpty) const LinearProgressIndicator(),
+                if (notice.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(
+                      notice,
+                      style: const TextStyle(color: Color(0xffa63712)),
+                    ),
+                  ),
+                if (state.isNotEmpty)
+                  ...active
+                      ? devices()
+                      : signedIn
+                      ? setup()
+                      : login(),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

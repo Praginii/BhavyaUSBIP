@@ -12,7 +12,12 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-import org.cgutman.usbip.config.UsbIpConfig;
+import com.snakeusbip.server.MainActivity;
+import com.snakeusbip.server.Hub;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.Locale;
 import org.cgutman.usbip.server.UsbDeviceInfo;
 import org.cgutman.usbip.server.UsbIpServer;
 import org.cgutman.usbip.server.UsbRequestHandler;
@@ -44,8 +49,8 @@ import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
-import android.net.wifi.WifiManager;
-import android.net.wifi.WifiManager.WifiLock;
+
+
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -55,42 +60,107 @@ import android.util.SparseArray;
 import androidx.core.app.NotificationCompat;
 
 public class UsbIpService extends Service implements UsbRequestHandler {
-	
+
 	private UsbManager usbManager;
-	
+
 	private SparseArray<AttachedDeviceContext> connections;
-	private SparseArray<Boolean> permission;
-	private HashMap<Socket, AttachedDeviceContext> socketMap;
+	private final HashSet<Integer> approved = new HashSet<>();
+    private final HashSet<Integer> paused = new HashSet<>();
+    private final HashSet<Integer> pending = new HashSet<>();
+    private volatile boolean stopped;
+
+    public boolean listening() { return server != null && server.isRunning(); }
+
+    public static String bus(UsbDevice d) {
+        return (d.getDeviceId() / 1000) + "-" + (d.getDeviceId() % 1000);
+    }
+
+    public synchronized String state(UsbDevice d) {
+        int id = d.getDeviceId();
+        if (pending.contains(id)) return "pending";
+        if (!approved.contains(id)) return "private";
+        if (paused.contains(id)) return "available";
+        return connections.get(id) == null ? "shared" : "in_use";
+    }
+
+    public synchronized void share(UsbDevice d) {
+        if (stopped || !listening()) return;
+        int id = d.getDeviceId();
+        if (usbManager.hasPermission(d)) {
+            approved.add(id);
+            paused.remove(id);
+        } else if (pending.add(id)) {
+            try {
+                usbManager.requestPermission(d, usbPermissionIntent);
+            } catch (RuntimeException e) {
+                pending.remove(id);
+                throw e;
+            }
+        }
+    }
+
+    public synchronized void setPaused(int id, boolean pause) {
+        if (!approved.contains(id)) return;
+        if (!pause) {
+            paused.remove(id);
+            return;
+        }
+        paused.add(id);
+        for (Map.Entry<Socket, AttachedDeviceContext> entry : socketMap.entrySet()) {
+            if (entry.getValue().device.getDeviceId() == id) server.killClient(entry.getKey());
+        }
+    }
+
+    public final org.cgutman.usbip.server.TunnelAccess tunnelAccess =
+            new org.cgutman.usbip.server.TunnelAccess();
+
+    public synchronized String exportId(UsbDevice device, boolean internet) {
+        if (!approved.contains(device.getDeviceId()) || stopped) return null;
+        return internet ? tunnelAccess.grant(bus(device)) : bus(device);
+    }
+
+    public synchronized void revoke(int id) {
+        tunnelAccess.revoke((id / 1000) + "-" + (id % 1000));
+        setPaused(id, true);
+        approved.remove(id);
+        paused.remove(id);
+        pending.remove(id);
+    }
+	private Map<Socket, AttachedDeviceContext> socketMap;
 	private UsbIpServer server;
 	private WakeLock cpuWakeLock;
-	private WifiLock highPerfWifiLock;
-	private WifiLock lowLatencyWifiLock;
-	
+
+
+
 	private static final boolean DEBUG = false;
-	
+
 	private static final int NOTIFICATION_ID = 100;
 
 	private final static String CHANNEL_ID = "serviceInfo";
-	
+
 	private static final String ACTION_USB_PERMISSION =
 		    "org.cgutman.usbip.USB_PERMISSION";
 	private PendingIntent usbPermissionIntent;
 	private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
 		public void onReceive(Context context, Intent intent) {
 			String action = intent.getAction();
-			if (ACTION_USB_PERMISSION.equals(action)) {
-				UsbDevice dev = (UsbDevice)intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-
-				synchronized (dev) {
-					permission.put(dev.getDeviceId(), intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false));
-					dev.notifyAll();
-				}
-			}
+            UsbDevice d = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+            if (d == null) return;
+            synchronized (UsbIpService.this) {
+                int id = d.getDeviceId();
+                if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action)) {
+                    revoke(id);
+                } else if (ACTION_USB_PERMISSION.equals(action) && pending.remove(id)) {
+                    if (usbManager.hasPermission(d)) approved.add(id);
+                    else Hub.INSTANCE.setMessage("USB permission denied. Tap Share to retry.");
+                }
+            }
 		}
 	};
-	
+
 	private void updateNotification() {
-		Intent intent = new Intent(this, UsbIpConfig.class);
+		if (stopped) return;
+		Intent intent = new Intent(this, MainActivity.class);
 		intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
 		int intentFlags = 0;
@@ -101,7 +171,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 		PendingIntent pendIntent = PendingIntent.getActivity(this, 0, intent, intentFlags);
 
 		NotificationCompat.Builder builder = new NotificationCompat.Builder(getApplicationContext(), CHANNEL_ID)
-				.setSmallIcon(R.drawable.notification_icon)
+				.setSmallIcon(R.drawable.ic_usb)
 				.setOngoing(true)
 				.setSilent(true)
 				.setTicker("USB/IP Server Running")
@@ -109,26 +179,26 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				.setAutoCancel(false)
 				.setContentIntent(pendIntent)
 				.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
-		
+
 		if (connections.size() == 0) {
-			builder.setContentText("No devices currently shared");
+			builder.setContentText("Waiting for Windows");
 		}
 		else {
 			builder.setContentText(String.format("Sharing %d device(s)", connections.size()));
 		}
-		
+
 		startForeground(NOTIFICATION_ID, builder.build());
 	}
-	
+
 	@SuppressLint({"UseSparseArrays", "UnspecifiedRegisterReceiverFlag"})
 	@Override
 	public void onCreate() {
 		super.onCreate();
-		
-		usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);		
+
+		usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
 		connections = new SparseArray<>();
-		permission = new SparseArray<>();
-		socketMap = new HashMap<>();
+
+		socketMap = new java.util.concurrent.ConcurrentHashMap<>();
 
 		int intentFlags = 0;
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -141,58 +211,50 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 
 		usbPermissionIntent = PendingIntent.getBroadcast(this, 0, i, intentFlags);
 		IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
+        filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			registerReceiver(usbReceiver, filter, RECEIVER_NOT_EXPORTED);
 		}
 		else {
 			registerReceiver(usbReceiver, filter);
 		}
-		
-		PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-		WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-		
-		cpuWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "USBIPServerForAndroid:Service");
-		cpuWakeLock.acquire();
-		
-		highPerfWifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "USBIPServerForAndroid:Service:HP");
-		highPerfWifiLock.acquire();
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			lowLatencyWifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "USBIPServerForAndroid:Service:LL");
-			lowLatencyWifiLock.acquire();
-		}
-		
-		server = new UsbIpServer();
-		server.start(this);
+		PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        cpuWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BhavyaUSBIP:Service");
+        cpuWakeLock.acquire();
+        server = new UsbIpServer();
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 			NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Service Info", NotificationManager.IMPORTANCE_DEFAULT);
 			NotificationManager notificationManager = getSystemService(NotificationManager.class);
 			notificationManager.createNotificationChannel(channel);
 		}
-		
-		updateNotification();
-	}
-	
-	public void onDestroy() {
-		super.onDestroy();
-		
-		server.stop();
-		unregisterReceiver(usbReceiver);
 
-		if (lowLatencyWifiLock != null) {
-			lowLatencyWifiLock.release();
-		}
-		highPerfWifiLock.release();
-		cpuWakeLock.release();
+        updateNotification();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null || !Hub.INSTANCE.start(this, server)) stopSelf();
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        stopped = true;
+        server.stop();
+        Hub.INSTANCE.closed(this);
+        unregisterReceiver(usbReceiver);
+        if (cpuWakeLock.isHeld()) cpuWakeLock.release();
+        super.onDestroy();
 	}
-	
+
 	@Override
 	public IBinder onBind(Intent intent) {
 		// Not currently bindable
 		return null;
 	}
-	
+
 	// Here we're going to enumerate interfaces and endpoints
 	// to eliminate possible speeds until we've narrowed it
 	// down to only 1 which is our speed real speed. In a typical
@@ -207,7 +269,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				FLAG_POSSIBLE_SPEED_FULL |
 				FLAG_POSSIBLE_SPEED_HIGH |
 				FLAG_POSSIBLE_SPEED_SUPER;
-		
+
 		for (int i = 0; i < dev.getInterfaceCount(); i++) {
 			UsbInterface iface = dev.getInterface(i);
 			for (int j = 0; j < iface.getEndpointCount(); j++) {
@@ -217,7 +279,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 					// Low speed devices can't implement bulk or iso endpoints
 					possibleSpeeds &= ~FLAG_POSSIBLE_SPEED_LOW;
 				}
-				
+
 				if (endpoint.getType() == UsbConstants.USB_ENDPOINT_XFER_CONTROL) {
 					if (endpoint.getMaxPacketSize() > 8) {
 						// Low speed devices can't use control transfer sizes larger than 8 bytes
@@ -266,7 +328,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				}
 			}
 		}
-		
+
 		if (devDesc != null) {
 			if (devDesc.bcdUSB < 0x200) {
 				// High speed only supported on USB 2.0 or higher
@@ -277,7 +339,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				possibleSpeeds &= ~FLAG_POSSIBLE_SPEED_SUPER;
 			}
 		}
-		
+
 		// Return the lowest speed that we're compatible with
 		System.out.printf("Speed heuristics for device %d left us with 0x%x\n",
 				dev.getDeviceId(), possibleSpeeds);
@@ -299,36 +361,36 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			return UsbIpDevice.USB_SPEED_UNKNOWN;
 		}
 	}
-	
+
 	private static int deviceIdToBusNum(int deviceId) {
 		return deviceId / 1000;
 	}
-	
+
 	private static int deviceIdToDevNum(int deviceId) {
 		return deviceId % 1000;
 	}
-	
+
 	private static int devIdToDeviceId(int devId) {
 		// This is the same algorithm as Android uses
 		return ((devId >> 16) & 0xFF) * 1000 + (devId & 0xFF);
 	}
-	
+
 	private static int busIdToBusNum(String busId) {
 		if (busId.indexOf('-') == -1) {
 			return -1;
 		}
-		
+
 		return Integer.parseInt(busId.substring(0, busId.indexOf('-')));
 	}
-	
+
 	private static int busIdToDevNum(String busId) {
 		if (busId.indexOf('-') == -1) {
 			return -1;
 		}
-		
+
 		return Integer.parseInt(busId.substring(busId.indexOf('-')+1));
 	}
-	
+
 	private static int busIdToDeviceId(String busId) {
 		return devIdToDeviceId(((busIdToBusNum(busId) << 16) & 0xFF0000) | busIdToDevNum(busId));
 	}
@@ -336,16 +398,16 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 	private UsbDeviceInfo getInfoForDevice(UsbDevice dev, UsbDeviceConnection devConn) {
 		UsbDeviceInfo info = new UsbDeviceInfo();
 		UsbIpDevice ipDev = new UsbIpDevice();
-		
+
 		ipDev.path = dev.getDeviceName();
 		ipDev.busnum = deviceIdToBusNum(dev.getDeviceId());
 		ipDev.devnum =  deviceIdToDevNum(dev.getDeviceId());
-		ipDev.busid = String.format("%d-%d", ipDev.busnum, ipDev.devnum);
-		
+		ipDev.busid = String.format(Locale.ROOT, "%d-%d", ipDev.busnum, ipDev.devnum);
+
 		ipDev.idVendor = (short) dev.getVendorId();
 		ipDev.idProduct = (short) dev.getProductId();
 		ipDev.bcdDevice = -1;
-		
+
 		ipDev.bDeviceClass = (byte) dev.getDeviceClass();
 		ipDev.bDeviceSubClass = (byte) dev.getDeviceSubclass();
 		ipDev.bDeviceProtocol = (byte) dev.getDeviceProtocol();
@@ -354,19 +416,19 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 		ipDev.bNumConfigurations = (byte) dev.getConfigurationCount();
 
 		ipDev.bNumInterfaces = (byte) dev.getInterfaceCount();
-		
+
 		info.dev = ipDev;
 		info.interfaces = new UsbIpInterface[ipDev.bNumInterfaces];
-		
+
 		for (int i = 0; i < ipDev.bNumInterfaces; i++) {
 			info.interfaces[i] = new UsbIpInterface();
 			UsbInterface iface = dev.getInterface(i);
-			
+
 			info.interfaces[i].bInterfaceClass = (byte) iface.getInterfaceClass();
 			info.interfaces[i].bInterfaceSubClass = (byte) iface.getInterfaceSubclass();
 			info.interfaces[i].bInterfaceProtocol = (byte) iface.getInterfaceProtocol();
 		}
-		
+
 		AttachedDeviceContext context = connections.get(dev.getDeviceId());
 		UsbDeviceDescriptor devDesc = null;
 		if (context != null) {
@@ -377,29 +439,24 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				ipDev.bcdDevice = devDesc.bcdDevice;
 			}
 		}
-		
+
 		ipDev.speed = detectSpeed(dev, devDesc);
-		
+
 		return info;
 	}
-	
+
 	@Override
-	public List<UsbDeviceInfo> getDevices() {
+	public synchronized List<UsbDeviceInfo> getDevices() {
 		ArrayList<UsbDeviceInfo> list = new ArrayList<>();
-		
-		for (UsbDevice dev : usbManager.getDeviceList().values()) {
-			AttachedDeviceContext context = connections.get(dev.getDeviceId());
-			UsbDeviceConnection devConn = null;
-			if (context != null) {
-				devConn = context.devConn;
-			}
-			
-			list.add(getInfoForDevice(dev, devConn));
+
+        for (UsbDevice dev : usbManager.getDeviceList().values()) {
+            if ("shared".equals(state(dev)) && usbManager.hasPermission(dev))
+                list.add(getInfoForDevice(dev, null));
 		}
-		
+
 		return list;
 	}
-	
+
 	public static void dumpInterfaces(UsbDevice dev) {
 		for (int i = 0; i < dev.getInterfaceCount(); i++) {
 			System.out.printf("%d - Iface %d (%02x/%02x/%02x)\n",
@@ -407,7 +464,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 					dev.getInterface(i).getInterfaceClass(),
 					dev.getInterface(i).getInterfaceSubclass(),
 					dev.getInterface(i).getInterfaceProtocol());
-			
+
 			UsbInterface iface = dev.getInterface(i);
 			for (int j = 0; j < iface.getEndpointCount(); j++) {
 				System.out.printf("\t%d - Endpoint %d (%x/%x)\n",
@@ -417,7 +474,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			}
 		}
 	}
-	
+
 	private static void sendReply(Socket s, UsbIpSubmitUrbReply reply, int status) {
 		reply.status = status;
 		try {
@@ -429,7 +486,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			e.printStackTrace();
 		}
 	}
-	
+
 	private static void sendReply(Socket s, UsbIpUnlinkUrbReply reply, int status) {
 		reply.status = status;
 		try {
@@ -441,7 +498,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			e.printStackTrace();
 		}
 	}
-	
+
 	// FIXME: This dispatching could use some refactoring so we don't have to pass
 	// a million parameters to this guy
 	private void dispatchRequest(final AttachedDeviceContext context, final int deviceId, final Socket s,
@@ -451,34 +508,34 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			public void run() {
 				UsbIpSubmitUrbReply reply = new UsbIpSubmitUrbReply(msg.seqNum,
 						msg.devId, msg.direction, msg.ep);
-				
+
 				if (msg.direction == UsbIpDevicePacket.USBIP_DIR_IN) {
 					// We need to store our buffer in the URB reply
 					reply.inData = buff.array();
 				}
-				
+
 				if (selectedEndpoint.getType() == UsbConstants.USB_ENDPOINT_XFER_BULK) {
 					if (DEBUG) {
 						System.out.printf("Bulk transfer - %d bytes %s on EP %d\n",
 								buff.array().length, msg.direction == UsbIpDevicePacket.USBIP_DIR_IN ? "in" : "out",
 										selectedEndpoint.getEndpointNumber());
 					}
-					
+
 					int res;
 					do {
 						res = XferUtils.doBulkTransfer(context.devConn, selectedEndpoint, buff.array(), 1000);
-						
+
 						if (context.requestPool.isShutdown()) {
 							// Bail if the queue is being torn down
 							return;
 						}
-						
+
 						if (!context.activeMessages.contains(msg)) {
 							// Somebody cancelled the URB, return without responding
 							return;
 						}
 					} while (res == -110); // ETIMEDOUT
-					
+
 					if (DEBUG) {
 						System.out.printf("Bulk transfer complete with %d bytes (wanted %d)\n",
 								res, msg.transferBufferLength);
@@ -488,7 +545,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 						// Somebody cancelled the URB, return without responding
 						return;
 					}
-					
+
 					if (res < 0) {
 						// If the request failed, let's see if the device is still around
 						UsbDevice dev = getDevice(deviceId);
@@ -513,22 +570,22 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 								msg.transferBufferLength, msg.direction == UsbIpDevicePacket.USBIP_DIR_IN ? "in" : "out",
 										selectedEndpoint.getEndpointNumber());
 					}
-					
+
 					int res;
 					do {
 						res = XferUtils.doInterruptTransfer(context.devConn, selectedEndpoint, buff.array(), 1000);
-						
+
 						if (context.requestPool.isShutdown()) {
 							// Bail if the queue is being torn down
 							return;
 						}
-						
+
 						if (!context.activeMessages.contains(msg)) {
 							// Somebody cancelled the URB, return without responding
 							return;
 						}
 					} while (res == -110); // ETIMEDOUT
-					
+
 					if (DEBUG) {
 						System.out.printf("Interrupt transfer complete with %d bytes (wanted %d)\n",
 								res, msg.transferBufferLength);
@@ -538,7 +595,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 						// Somebody cancelled the URB, return without responding
 						return;
 					}
-					
+
 					if (res < 0) {
 						reply.status = res;
 
@@ -554,7 +611,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 						reply.actualLength = res;
 						reply.status = ProtoDefs.ST_OK;
 					}
-					
+
 					sendReply(s, reply, reply.status);
 				}
 				else {
@@ -570,36 +627,39 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 	public void submitUrbRequest(Socket s, UsbIpSubmitUrb msg) {
 		UsbIpSubmitUrbReply reply = new UsbIpSubmitUrbReply(msg.seqNum,
 				msg.devId, msg.direction, msg.ep);
-		
+
 		int deviceId = devIdToDeviceId(msg.devId);
-		
-		AttachedDeviceContext context = connections.get(deviceId);
-		if (context == null) {
-			// This should never happen, but kill the connection if it does
+
+		AttachedDeviceContext context = socketMap.get(s);
+        if (context == null || context.device.getDeviceId() != deviceId || context.activeMessages.size() >= 32) {
 			server.killClient(s);
 			return;
 		}
-		
+
 		UsbDeviceConnection devConn = context.devConn;
-		
+
 		// Control endpoint is handled with a special case
 		if (msg.ep == 0) {
 			// This is little endian
 			ByteBuffer bb = ByteBuffer.wrap(msg.setup).order(ByteOrder.LITTLE_ENDIAN);
-			
+
 			byte requestType = bb.get();
 			byte request = bb.get();
 			short value = bb.getShort();
 			short index = bb.getShort();
-			short length = bb.getShort();
-			
-			if (length != 0) {
+			int length = bb.getShort() & 0xffff;
+            if (length > msg.transferBufferLength || (length > 0 && ((requestType & 0x80) >>> 7) != msg.direction)) {
+                server.killClient(s);
+                return;
+            }
+
+			if (length != 0 && msg.direction == UsbIpDevicePacket.USBIP_DIR_IN) {
 				reply.inData = new byte[length];
 			}
 
 			// This message is now active
 			context.activeMessages.add(msg);
-			
+
 			int res;
 
 			// We have to handle certain control requests (SET_CONFIGURATION/SET_INTERFACE) by calling
@@ -618,7 +678,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 						// Somebody cancelled the URB, return without responding
 						return;
 					}
-				} while (res == -110); // ETIMEDOUT
+				} while (res == -110 && !s.isClosed()); // ETIMEDOUT
 			}
 			else {
 				// Handled the request internally
@@ -645,7 +705,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				reply.actualLength = res;
 				reply.status = ProtoDefs.ST_OK;
 			}
-			
+
 			sendReply(s, reply, reply.status);
 		}
 		else {
@@ -658,13 +718,13 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 			else {
 				System.err.println("Attempted to transfer to non-control EP before SET_CONFIGURATION!");
 			}
-			
+
 			if (selectedEndpoint == null) {
 				System.err.println("EP not found: "+msg.ep);
 				sendReply(s, reply, ProtoDefs.ST_NA);
 				return;
 			}
-			
+
 			ByteBuffer buff;
 			if (msg.direction == UsbIpDevicePacket.USBIP_DIR_IN) {
 				// The buffer is allocated by us
@@ -674,153 +734,134 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				// The buffer came in with the request
 				buff = ByteBuffer.wrap(msg.outData);
 			}
-			
+
 			// This message is now active
 			context.activeMessages.add(msg);
-			
+
 			// Dispatch this request asynchronously
 			dispatchRequest(context, deviceId, s, selectedEndpoint, buff, msg);
 		}
 	}
-	
+
 	private UsbDevice getDevice(int deviceId) {
 		for (UsbDevice dev : usbManager.getDeviceList().values()) {
 			if (dev.getDeviceId() == deviceId) {
 				return dev;
 			}
 		}
-		
+
 		return null;
 	}
-	
+
 	private UsbDevice getDevice(String busId) {
 		return getDevice(busIdToDeviceId(busId));
 	}
 
 	@Override
-	public UsbDeviceInfo getDeviceByBusId(String busId) {
+	public synchronized UsbDeviceInfo getDeviceByBusId(String busId) {
 		UsbDevice dev = getDevice(busId);
 		if (dev == null) {
 			return null;
 		}
-		
+
 		AttachedDeviceContext context = connections.get(dev.getDeviceId());
 		UsbDeviceConnection devConn = null;
 		if (context != null) {
 			devConn = context.devConn;
 		}
-		
+
 		return getInfoForDevice(dev, devConn);
 	}
 
 	@Override
-	public boolean attachToDevice(Socket s, String busId) {
+	public synchronized boolean attachToDevice(Socket s, String busId) {
 		UsbDevice dev = getDevice(busId);
 		if (dev == null) {
 			return false;
 		}
-		
+
 		if (connections.get(dev.getDeviceId()) != null) {
 			// Already attached
 			return false;
 		}
-		
-		if (!usbManager.hasPermission(dev)) {
-			// Try to get permission from the user
-			permission.put(dev.getDeviceId(), null);
-			usbManager.requestPermission(dev, usbPermissionIntent);
-			synchronized (dev) {
-				while (permission.get(dev.getDeviceId()) == null) {
-					try {
-						dev.wait(1000);
-					} catch (InterruptedException e) {
-						return false;
-					}
-				}
-			}
-			
-			// User may have rejected this
-			if (!permission.get(dev.getDeviceId())) {
-				return false;
-			}
-		}
-		
+
+        if (stopped || !bus(dev).equals(busId) || !"shared".equals(state(dev))
+                || !usbManager.hasPermission(dev)) return false;
+
 		UsbDeviceConnection devConn = usbManager.openDevice(dev);
 		if (devConn == null) {
 			return false;
 		}
-		
+
 		// Create a context for this attachment
 		AttachedDeviceContext context = new AttachedDeviceContext();
 		context.devConn = devConn;
 		context.device = dev;
-		
+
 		// Count all endpoints on all interfaces
 		int endpointCount = 0;
 		for (int i = 0; i < dev.getInterfaceCount(); i++) {
 			endpointCount += dev.getInterface(i).getEndpointCount();
 		}
-		
+
 		// Use a thread pool with a thread per endpoint
-		context.requestPool = new ThreadPoolExecutor(endpointCount, endpointCount,
+		context.requestPool = new ThreadPoolExecutor(Math.max(1, endpointCount), Math.max(1, endpointCount),
 				Long.MAX_VALUE, TimeUnit.DAYS,
 				new LinkedBlockingQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
-		
+
 		// Create the active message set
-		context.activeMessages = new HashSet<>();
-		
+		context.activeMessages = Collections.synchronizedSet(new HashSet<>());
+
 		connections.put(dev.getDeviceId(), context);
 		socketMap.put(s, context);
-		
+
 		updateNotification();
 		return true;
 	}
-	
+
 	private void cleanupDetachedDevice(int deviceId) {
 		AttachedDeviceContext context = connections.get(deviceId);
 		if (context == null) {
 			return;
 		}
-		
+
 		// Clear the this attachment's context
 		connections.remove(deviceId);
-		
+
 		// Signal queue death
 		context.requestPool.shutdownNow();
-		
-		// Release our claim to the interfaces
-		for (int i = 0; i < context.device.getInterfaceCount(); i++) {
-			context.devConn.releaseInterface(context.device.getInterface(i));
-		}
 
-		// Close the connection
-		context.devConn.close();
-		
-		// Wait for the queue to die
-		try {
-			context.requestPool.awaitTermination(Long.MAX_VALUE, TimeUnit.DAYS);
-		} catch (InterruptedException e) {}
+        // Keep the descriptor open until all native transfers have returned.
+        new Thread(() -> {
+            try {
+                context.requestPool.awaitTermination(Long.MAX_VALUE, TimeUnit.DAYS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                context.devConn.close();
+            }
+        }, "usbip-release").start();
 
 		updateNotification();
 	}
-	
+
 	@Override
-	public void detachFromDevice(Socket s, String busId) {
+	public synchronized void detachFromDevice(Socket s, String busId) {
 		UsbDevice dev = getDevice(busId);
 		if (dev == null) {
 			return;
 		}
-		
+
 		cleanupDetachedDevice(dev.getDeviceId());
 	}
 
 	@Override
-	public void cleanupSocket(Socket s) {
+	public synchronized void cleanupSocket(Socket s) {
 		AttachedDeviceContext context = socketMap.remove(s);
 		if (context == null) {
 			return;
 		}
-		
+
 		cleanupDetachedDevice(context.device.getDeviceId());
 	}
 
@@ -830,9 +871,9 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 		if (context == null) {
 			return;
 		}
-		
+
 		UsbIpUnlinkUrbReply reply = new UsbIpUnlinkUrbReply(msg.seqNum, msg.devId, msg.direction, msg.ep);
-		
+
 		boolean found = false;
 		synchronized (context.activeMessages) {
 			for (UsbIpSubmitUrb urbMsg : context.activeMessages) {
@@ -843,7 +884,7 @@ public class UsbIpService extends Service implements UsbRequestHandler {
 				}
 			}
 		}
-		
+
 		System.out.println("Removed URB? " + (found ? "yes" : "no"));
 		sendReply(s, reply,
 				found ? UsbIpSubmitUrb.USBIP_STATUS_URB_ABORTED :

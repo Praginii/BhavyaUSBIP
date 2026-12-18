@@ -3,7 +3,7 @@ package org.cgutman.usbip.server;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Map;
+import java.net.InetAddress;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.cgutman.usbip.server.protocol.ProtoDefs;
@@ -19,6 +19,13 @@ public class UsbIpServer {
 	public static final int PORT = 3240;
 	
 	private UsbRequestHandler handler;
+    private TunnelAccess access;
+
+    public int startTunnel(UsbRequestHandler handler, TunnelAccess access) throws IOException {
+        this.access = access;
+        InetAddress loopback = InetAddress.getByName("127.0.0.1");
+        return start(handler, loopback, loopback, 0);
+    }
 	private Thread serverThread;
 	private ServerSocket serverSock;
 	private ConcurrentHashMap<Socket, Thread> connections = new ConcurrentHashMap<>();
@@ -37,7 +44,7 @@ public class UsbIpServer {
 		System.out.printf("In code: 0x%x\n", inMsg.code);
 		if (inMsg.code == ProtoDefs.OP_REQ_DEVLIST) {
 			DevListReply dlReply = new DevListReply(inMsg.version);
-			dlReply.devInfoList = handler.getDevices();
+			dlReply.devInfoList = access == null ? handler.getDevices() : java.util.Collections.emptyList();
 			if (dlReply.devInfoList == null) {
 				dlReply.status = ProtoDefs.ST_NA;
 			}
@@ -47,9 +54,13 @@ public class UsbIpServer {
 			ImportDeviceRequest imReq = (ImportDeviceRequest)inMsg;
 			ImportDeviceReply imReply = new ImportDeviceReply(inMsg.version);
 			
-			res = handler.attachToDevice(s, imReq.busid);
+			String bus = access == null ? imReq.busid : access.resolve(imReq.busid);
+            res = bus != null && handler.attachToDevice(s, bus);
 			if (res) {
-				imReply.devInfo = handler.getDeviceByBusId(imReq.busid);
+				imReply.devInfo = handler.getDeviceByBusId(bus);
+                if (imReply.devInfo != null && access != null) {
+                    imReply.devInfo.dev.busid = imReq.busid;
+                }
 				if (imReply.devInfo == null) {
 					res = false;
 				}
@@ -75,6 +86,7 @@ public class UsbIpServer {
 	private boolean handleDevRequest(Socket s) throws IOException {
 		UsbIpDevicePacket inMsg = UsbIpDevicePacket.read(s.getInputStream());
 		
+		if (inMsg == null) return false;
 		if (inMsg.command == UsbIpDevicePacket.USBIP_CMD_SUBMIT) {
 			handler.submitUrbRequest(s, (UsbIpSubmitUrb) inMsg);
 		}
@@ -88,101 +100,70 @@ public class UsbIpServer {
 		return true;
 	}
 	
-	public void killClient(Socket s) {
-		Thread t = connections.remove(s);
-		
-		try {
-			s.close();
-		} catch (IOException e) {}
-		
-		t.interrupt();
-		
-		try {
-			t.join();
-		} catch (InterruptedException e) {}
-	}
-	
-	private void handleClient(final Socket s) {
-		Thread t = new Thread() {
-			@Override
-			public void run() {
-				try {
-					s.setTcpNoDelay(true);
-					s.setKeepAlive(true);
-					
-					while (!isInterrupted()) {
-						if (handleRequest(s)) {
-							while (handleDevRequest(s));
-						}
-					}
-				} catch (IOException e) {
-					System.out.println("Client disconnected");
-				} finally {
-					handler.cleanupSocket(s);
-					
-					try {
-						s.close();
-					} catch (IOException e) {}
-				}
-			}
-		};
+    public void killClient(Socket socket) {
+        try { socket.close(); } catch (IOException ignored) {}
+    }
 
-		connections.put(s, t);
-		t.start();
-	}
-	
-	public void start(UsbRequestHandler handler) {
-		this.handler = handler;
-		
-		Thread t = new Thread() {
-			@Override
-			public void run() {
-				try {
-					serverSock = new ServerSocket(PORT);
-					System.out.println("Server listening on "+PORT);
-					while (!isInterrupted()) {
-						handleClient(serverSock.accept());
-					}
-				} catch (IOException e) {
-					e.printStackTrace();
-					return;
-				}
-			}
-		};
-		
-		serverThread = t;
-		t.start();
-	}
-	
-	public void stop() {
-		if (serverSock != null) {
-			try {
-				serverSock.close();
-			} catch (IOException e) {}
-			
-			serverSock = null;
-		}
-		
-		if (serverThread != null) {
-			serverThread.interrupt();
-			
-			try {
-				serverThread.join();
-			} catch (InterruptedException e) {}
-			
-			serverThread = null;
-		}
-		
-		for (Map.Entry<Socket, Thread> entry : connections.entrySet()) {
-			try {
-				entry.getKey().close();
-			} catch (IOException e) {}
-			
-			entry.getValue().interrupt();
-			
-			try {
-				entry.getValue().join();
-			} catch (InterruptedException e) {}
-		}
-	}
+    private volatile boolean running;
+
+    private void serve(Socket socket) {
+        try (Socket s = socket) {
+            s.setTcpNoDelay(true);
+            s.setKeepAlive(true);
+            s.setSoTimeout(10000);
+            if (handleRequest(s)) {
+                s.setSoTimeout(0);
+                while (running && handleDevRequest(s)) { /* read next transfer */ }
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // A peer may close its probe, disconnect, or send an invalid request.
+        } finally {
+            connections.remove(socket);
+            handler.cleanupSocket(socket);
+        }
+    }
+
+    public synchronized void start(UsbRequestHandler handler, InetAddress local,
+                                   InetAddress peer) throws IOException {
+        start(handler, local, peer, PORT);
+    }
+
+    public synchronized int start(UsbRequestHandler handler, InetAddress local,
+                                  InetAddress peer, int port) throws IOException {
+        this.handler = handler;
+        ServerSocket listener = new ServerSocket(port, 8, local);
+        serverSock = listener;
+        running = true;
+        serverThread = new Thread(() -> {
+            try {
+                while (running) {
+                    Socket s = listener.accept();
+                    synchronized (this) {
+                        if (!running || !peer.equals(s.getInetAddress()) || connections.size() >= 16) {
+                            killClient(s);
+                            continue;
+                        }
+                        Thread client = new Thread(() -> serve(s), "usbip-client");
+                        connections.put(s, client);
+                        client.start();
+                    }
+                }
+            } catch (IOException ignored) {
+                stop();
+            }
+        }, "usbip-accept");
+        serverThread.start();
+        return listener.getLocalPort();
+    }
+
+    public boolean isRunning() { return running; }
+
+    public synchronized void stop() {
+        running = false;
+        if (access != null) access.clear();
+        if (serverSock != null) {
+            try { serverSock.close(); } catch (IOException ignored) {}
+        }
+        for (Socket socket : connections.keySet()) killClient(socket);
+    }
 }

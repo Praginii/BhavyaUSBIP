@@ -9,15 +9,19 @@
 
 ## Verifying Official Downloads
 
-Official Windows installers are distributed exclusively through [GitHub Releases](https://github.com/Praginii/BhavyaUSBIP/releases) and verified by SHA-256 checksums:
+Official installers and Android APKs are distributed exclusively through [GitHub Releases](https://github.com/Praginii/BhavyaUSBIP/releases) and verified by SHA-256 checksums:
 
-- **v5.6.0 (`BhavyaUSBIP_Setup_v5.6.0.exe`):**
+- **Windows v5.6.1 (`BhavyaUSBIP_Setup_v5.6.1.exe`):**
+  `ea3a5d58ed7b11e0bf3c70c3d90d009ecea7f6f232b359b8ff73bfad32c46373`
+- **Android USB Host Server v1.1.2 (`BhavyaUSBIP-Android-1.1.2.apk`):**
+  `f8cb530f5c4f477997a2f031cdd1f3e3585e2d0044b7cbe7bf9bf14ffe53b41d`
+- **Windows v5.6.0 (`BhavyaUSBIP_Setup_v5.6.0.exe`):**
   `e0eb6a02d545d36656fdd4f2c0bbab66036c91ea31c8e964f2672524709e85e5`
 
 You can verify a downloaded installer in PowerShell:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\BhavyaUSBIP_Setup_v5.6.0.exe
+Get-FileHash -Algorithm SHA256 .\BhavyaUSBIP_Setup_v5.6.1.exe
 ```
 
 ## Reporting a Vulnerability

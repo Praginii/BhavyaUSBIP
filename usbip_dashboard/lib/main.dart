@@ -95,7 +95,7 @@ class _UserStatusGateState extends State<UserStatusGate> {
     if (user != null) {
       final dbRef = FirebaseDatabase.instanceFor(
         app: Firebase.app(),
-        databaseURL: 'https://usbip-c0060-default-rtdb.firebaseio.com',
+        databaseURL: Firebase.app().options.databaseURL,
       ).ref('users/${user.uid}/disabled');
       
       _subscription = dbRef.onValue.listen((event) {

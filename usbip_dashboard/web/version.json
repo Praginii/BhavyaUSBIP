@@ -1,6 +1,9 @@
 {
-    "download_url": "https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.0/BhavyaUSBIP_Setup_v5.6.0.exe",
-    "version": "5.6.0",
-    "sha256": "e0eb6a02d545d36656fdd4f2c0bbab66036c91ea31c8e964f2672524709e85e5",
-    "notes": "v5.6.0: BhavyaWire Custom Engine (UsbDk Low Latency) default, Live USB Hot-Plug & SSE Sync, Clear Device Names & Categories, Offline Full Setup."
+    "download_url": "https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP_Setup_v5.6.1.exe",
+    "version": "5.6.1",
+    "sha256": "ea3a5d58ed7b11e0bf3c70c3d90d009ecea7f6f232b359b8ff73bfad32c46373",
+    "android_version": "1.1.2",
+    "android_download_url": "https://github.com/Praginii/BhavyaUSBIP/releases/download/v5.6.1/BhavyaUSBIP-Android-1.1.2.apk",
+    "android_sha256": "f8cb530f5c4f477997a2f031cdd1f3e3585e2d0044b7cbe7bf9bf14ffe53b41d",
+    "notes": "v5.6.1: BhavyaWire Custom Engine (UsbDk Low Latency) default, verified USB/IP VHCI import, Android USB Host Server (1.1.2), and Dashboard target PC selector."
 }
